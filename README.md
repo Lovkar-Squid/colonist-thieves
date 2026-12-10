@@ -37,11 +37,13 @@ somebody turns that on, and then it is PvP — that has to be a decision, not a 
 at War there are two more: `convoyRange` (160 blocks) is how far a level 1 Hideout watches the road
 for convoys, and `convoyEscortWeight` (8) is what each guard riding with a convoy adds to the watch.
 `allowConvoyTheft` (on) switches convoy robbing off for the whole server. A Hideout is never offered its
-own colony's convoys, nor one on its way to its own colony.
+own colony's convoys, nor one on its way to its own colony. Since 0.3.0 and Colonies at War 0.4.0 there
+are four more: `allowBirdTheft` (on), `pigeonWatch` (45), `eagleWatch` (70) and `offerAlliesCaravans`
+(on); see below.
 
 `/thieves here` and `/thieves at <x> <z>` print what the mod thinks of a place: its garrison, its
 walls, its wealth, what a thief has to roll against and what an army would. `/thieves convoy` lists
-the convoys your Hideout can see on the road, and `/thieves convoy <id>` sends a thief at one.
+what your Hideout can see on the road - convoys, caravans and birds, each with what it is, its guards and whether it is an ally's - and `/thieves convoy <id>` sends a thief at one.
 
 ## With Colonies at War
 
@@ -49,9 +51,11 @@ The two are built to fit and neither depends on the other. With the war mod inst
 standing, it knows exactly how much wall a colony has, and a thief can be sent scouting or
 sabotaging ahead of a campaign. Without it the thief keeps his own lighter versions of all of that.
 
+### Convoys and caravans
+
 **Convoys can be robbed on the road.** From Colonies at War 0.3.0, the goods one colony sends
-another travel by convoy, and the Hideout's list shows every convoy passing within reach — 160
-blocks from a level 1 Hideout, a quarter more for every level above that — named for where it is
+another travel by convoy, and the Hideout's list shows every convoy passing within reach - 160
+blocks from a level 1 Hideout, a quarter more for every level above that - named for where it is
 going: *a convoy from Ironhold to Oakford*. Your own colony's convoys are never on it. Send a thief
 and he goes at once rather than after dark, because a convoy will not wait for nightfall. If it has
 arrived or gone on out of reach by the time he gets to the road, he comes home with nothing and the
@@ -60,6 +64,21 @@ each guard makes it harder, and a convoy with no escort is the easiest target th
 takes part of the cargo and costs nothing; seen, he takes less and the sending colony's standing
 falls; caught, he takes nothing and it falls further. However it goes, no convoy ever loses more
 than half of what it set out with.
+
+**So can caravans.** Colonies at War 0.4.0 sends goods between colonies by caravan from a Caravan
+Post, with a carter and an escort. The Hideout lists one the same way - *a caravan from Oakford to
+Millbrook*, and under it *caravan, 2 guards* - and it is the same roll, the escort the whole of the defence.
+
+**And birds.** A Caravan Post's pigeons and eagles fly the same road with no escort at all. A thief
+can snare one: a pigeon is read at a watch of 45 and an eagle at 70 (`pigeonWatch`, `eagleWatch`),
+against the ordinary roll, and a bird gives up one stack at most. `allowBirdTheft` switches it off.
+
+**An ally's traffic is marked.** Robbing a colony's convoy, caravan or bird when it is your ally is
+not like robbing anybody else: a thief who gets away clean costs nothing, but a thief who is seen or
+caught betrays the alliance. It ends at once, and every colony that saw it thinks less of yours. The
+Hideout still offers it - *your ally - betrayal if seen*, in red, on the list and on the board - and
+the log says *your ally's* beside the night. `offerAlliesCaravans` (on) decides whether it is offered
+at all. With only Colonies at War 0.3.0 the Hideout sees convoys and nothing else.
 
 ## Building
 

@@ -21,10 +21,14 @@
           label="$(com.colonist_thieves.gui.board.marks)"/>
     <list id="marks" size="168 132" pos="11 111"
           emptytext="$(com.colonist_thieves.gui.board.nomarks)" emptycolor="black">
-        <box size="100% 30" linewidth="0">
-            <text id="place" size="110 11" pos="3 2" color="black"/>
-            <text id="detail" size="110 12" pos="3 14" color="black" textscale="0.8"/>
-            <button id="unpin" size="38 17" pos="116 6" color="black"
+        <!-- a list row is 8 narrower than the list (the scrollbar): everything ends by x 157.
+             The name takes the whole row, the Drop button starts below it, and an ally's mark
+             has the last line, left of the button. -->
+        <box size="100% 34" linewidth="0">
+            <text id="place" size="154 10" pos="3 2" color="black"/>
+            <text id="detail" size="110 10" pos="3 13" color="black" textscale="0.8"/>
+            <text id="ally" size="110 10" pos="3 23" color="black" textscale="0.8"/>
+            <button id="unpin" size="38 17" pos="116 12" color="black"
                     source="minecolonies:textures/gui/builderhut/builder_button_small.png"
                     label="$(com.colonist_thieves.gui.board.unpin)"/>
         </box>

@@ -53,7 +53,11 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
     public static final long LOOK_EVERY = 600L;
 
     /** One place the hut has heard of, with what it was worth defending when we last looked. */
-    public record Sighting(Target target, int strength) {
+    public record Sighting(Target target, int strength, int guards, boolean ally) {
+        /** A place that has no escort to count and nobody's alliance to break. */
+        public Sighting(final Target target, final int strength) {
+            this(target, strength, 0, false);
+        }
     }
 
     private final List<Sighting> seen = new ArrayList<>();
@@ -165,7 +169,8 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
                     level, building.getPosition(), building.getBuildingLevel(), mine)) {
                 out.add(new Sighting(convoy.target(), Math.round(me.lovkar.thieves.assess.Profiles.convoy(
                         convoy.target(), convoy.escort(), convoy.stacks(),
-                        Heat.of(level, convoy.target().key())).vigilance())));
+                        Heat.of(level, convoy.target().key())).vigilance()),
+                        convoy.target().carrierKind().bird() ? 0 : Math.max(0, convoy.escort()), convoy.ally()));
             }
         } catch (final Throwable t) {
             Thieves.LOGGER.warn("[hideout] could not look at the road: {}", t.toString());
@@ -217,6 +222,11 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
                     / me.lovkar.thieves.intel.Intel.KNOWN)));
             // the war mod's id for a convoy, which is what the Send button has to name; 0 otherwise
             buf.writeLong(target.convoy());
+            // what is on the road - convoy, caravan, pigeon or eagle - how many guards ride with it,
+            // and whether it is an ally's, which the window has to say before anybody presses Send
+            buf.writeUtf(target.convoy() != 0L ? target.carrierKind().id() : "");
+            buf.writeVarInt(sighting.guards());
+            buf.writeBoolean(sighting.ally());
         }
         buf.writeBoolean(lookedAt != Long.MIN_VALUE && level.getGameTime() - lookedAt < LOOK_EVERY);
         // whether this colony can send a thief to do anything other than rob

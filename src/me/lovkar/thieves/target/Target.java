@@ -17,9 +17,13 @@ import net.minecraft.world.level.Level;
  * war mod's id for it, which is what everything asks about later; {@link #colonyId} is the colony
  * that sent it, which is who holds the grudge; and {@link #pos} is only where it was when somebody
  * last looked.</p>
+ *
+ * <p>Since 0.3.0 a convoy target also says what it is: a War Room's convoy, a caravan, a pigeon or
+ * an eagle ({@link Carrier}). {@link #carrier} keeps the {@link Carrier#id id}, and a save from
+ * before caravans, which has none, reads as a plain convoy - which is what it was.</p>
  */
 public record Target(TargetKind kind, ResourceKey<Level> dimension, BlockPos pos, String name,
-                     ResourceLocation structure, int colonyId, long convoy) {
+                     ResourceLocation structure, int colonyId, long convoy, String carrier) {
 
     private static final String TAG_KIND = "kind";
     private static final String TAG_DIM = "dim";
@@ -28,21 +32,22 @@ public record Target(TargetKind kind, ResourceKey<Level> dimension, BlockPos pos
     private static final String TAG_STRUCTURE = "structure";
     private static final String TAG_COLONY = "colony";
     private static final String TAG_CONVOY = "convoy";
+    private static final String TAG_CARRIER = "carrier";
 
     /** A place found in the world by its structure. */
     public static Target ofStructure(final TargetKind kind, final ResourceKey<Level> dim, final BlockPos pos,
                                      final String name, final ResourceLocation structure) {
-        return new Target(kind, dim, pos, name, structure, 0, 0L);
+        return new Target(kind, dim, pos, name, structure, 0, 0L, Carrier.CONVOY.id());
     }
 
     /** Somebody's colony. The id is what we ask MineColonies about later; the position may move. */
     public static Target ofColony(final ResourceKey<Level> dim, final BlockPos pos, final String name, final int colonyId) {
-        return new Target(TargetKind.COLONY, dim, pos, name, null, colonyId, 0L);
+        return new Target(TargetKind.COLONY, dim, pos, name, null, colonyId, 0L, Carrier.CONVOY.id());
     }
 
     /** A Waking World kingdom, named by its own town. */
     public static Target ofKingdom(final ResourceKey<Level> dim, final BlockPos pos, final String name) {
-        return new Target(TargetKind.KINGDOM, dim, pos, name, null, 0, 0L);
+        return new Target(TargetKind.KINGDOM, dim, pos, name, null, 0, 0L, Carrier.CONVOY.id());
     }
 
     /**
@@ -53,12 +58,28 @@ public record Target(TargetKind kind, ResourceKey<Level> dimension, BlockPos pos
      */
     public static Target ofConvoy(final ResourceKey<Level> dim, final BlockPos pos, final String name,
                                   final long convoyId, final int fromColony) {
-        return new Target(TargetKind.CONVOY, dim, pos, name, null, fromColony, convoyId);
+        return ofConvoy(dim, pos, name, convoyId, fromColony, Carrier.CONVOY);
+    }
+
+    /** The same, saying what is on the road: a convoy, a caravan, a pigeon or an eagle. */
+    public static Target ofConvoy(final ResourceKey<Level> dim, final BlockPos pos, final String name,
+                                  final long convoyId, final int fromColony, final Carrier carrier) {
+        return new Target(TargetKind.CONVOY, dim, pos, name, null, fromColony, convoyId, carrier.id());
+    }
+
+    /** What is on the road, for a convoy target; a plain convoy for anything else. */
+    public Carrier carrierKind() {
+        return Carrier.byId(carrier);
+    }
+
+    /** The same target, saying it is this carrier. */
+    public Target withCarrier(final Carrier what) {
+        return new Target(kind, dimension, pos, name, structure, colonyId, convoy, what.id());
     }
 
     /** The same convoy somewhere else along its road. */
     public Target movedTo(final BlockPos now) {
-        return new Target(kind, dimension, now, name, structure, colonyId, convoy);
+        return new Target(kind, dimension, now, name, structure, colonyId, convoy, carrier);
     }
 
     /**
@@ -101,6 +122,10 @@ public record Target(TargetKind kind, ResourceKey<Level> dimension, BlockPos pos
         }
         if (convoy != 0L) {
             tag.putLong(TAG_CONVOY, convoy);
+            // a plain convoy writes nothing new, so a save made now is a 0.2.1 save for any convoy of that kind
+            if (carrierKind() != Carrier.CONVOY) {
+                tag.putString(TAG_CARRIER, carrierKind().id());
+            }
         }
         return tag;
     }
@@ -116,6 +141,8 @@ public record Target(TargetKind kind, ResourceKey<Level> dimension, BlockPos pos
                 tag.contains(TAG_STRUCTURE) ? ResourceLocation.parse(tag.getString(TAG_STRUCTURE)) : null,
                 tag.getInt(TAG_COLONY),
                 // a 0.1.1 save has no convoys, and a missing tag reads as nought: not a convoy
-                tag.getLong(TAG_CONVOY));
+                tag.getLong(TAG_CONVOY),
+                // a 0.2.1 save has no carrier, and everything on its roads was a convoy
+                tag.contains(TAG_CARRIER) ? Carrier.byId(tag.getString(TAG_CARRIER)).id() : Carrier.CONVOY.id());
     }
 }

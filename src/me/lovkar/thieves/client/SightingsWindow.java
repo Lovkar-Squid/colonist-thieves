@@ -9,6 +9,7 @@ import me.lovkar.thieves.Thieves;
 import me.lovkar.thieves.colony.SightingsModuleView;
 import me.lovkar.thieves.network.LookAroundMessage;
 import me.lovkar.thieves.network.SendThereMessage;
+import me.lovkar.thieves.target.Carrier;
 import me.lovkar.thieves.target.Work;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -34,13 +35,20 @@ import java.util.List;
  * without it. The server checks that again anyway; this button is a convenience, not a
  * permission.</p>
  *
- * <p>A convoy on the road is always robbed, whatever the button says, and its row sends the war
- * mod's id for it: by the time the packet arrives it is not where the row says.</p>
+ * <p>A convoy, a caravan or a bird on the road is always robbed, whatever the button says, and its
+ * row sends the war mod's id for it: by the time the packet arrives it is not where the row says.
+ * Its first line is its whole name - "a caravan from Oakford to Millbrook" - its second says what
+ * it is and how many guards ride with it, and one that belongs to an ally has a red line of its
+ * own that says seeing him robbed is betrayal.</p>
  */
 public class SightingsWindow extends AbstractModuleWindow<SightingsModuleView> {
 
     private static final ResourceLocation LAYOUT =
             ResourceLocation.fromNamespaceAndPath(Thieves.MODID, "gui/sightings.xml");
+
+    /** The widths the layout file gives the row's lines: the whole row, and what the Send button leaves (with a gap of its own). */
+    private static final int NAME_WIDTH = 154;
+    private static final int SIDE_WIDTH = 108;
 
     private final List<SightingsModuleView.Place> shown = new ArrayList<>();
 
@@ -122,31 +130,56 @@ public class SightingsWindow extends AbstractModuleWindow<SightingsModuleView> {
     }
 
     private void fillRow(final SightingsModuleView.Place place, final Pane row) {
+        final boolean road = place.convoy() != 0L;
         final Text name = row.findPaneOfTypeByID("place", Text.class);
         if (name != null) {
-            name.setText(place.name().isEmpty()
+            // a name on the road is as long as two colonies' names make it: it gets the whole row
+            Fit.line(name, place.name().isEmpty()
                     ? Component.translatable("com.colonist_thieves.kind." + place.kind())
-                    : Component.literal(place.name()));
+                    : Component.literal(place.name()), NAME_WIDTH, 1.0, 0.6);
         }
         final Text where = row.findPaneOfTypeByID("where", Text.class);
         if (where != null) {
             final BlockPos here = buildingView.getID();
-            where.setText(Component.translatable("com.colonist_thieves.gui.sightings.where",
-                            Component.translatable("com.colonist_thieves.kind." + place.kind()),
-                            (int) Math.round(Math.sqrt(place.pos().distSqr(here))),
-                            bearing(here, place.pos()))
-                    .withStyle(ChatFormatting.DARK_GRAY));
+            final int metres = (int) Math.round(Math.sqrt(place.pos().distSqr(here)));
+            final String bearing = bearing(here, place.pos());
+            // what it is is the first word: the kind of place, or what is on the road. A convoy and a
+            // caravan say how many ride with them; a bird has nobody to count
+            final MutableComponent line;
+            if (road && !Carrier.byId(place.carrier()).bird()) {
+                line = Component.translatable("com.colonist_thieves.gui.sightings.where_road",
+                        Component.translatable("com.colonist_thieves.carrier." + place.carrier()),
+                        guards(place.guards()), metres, bearing);
+            } else {
+                line = Component.translatable("com.colonist_thieves.gui.sightings.where",
+                        Component.translatable(road
+                                ? "com.colonist_thieves.carrier." + place.carrier()
+                                : "com.colonist_thieves.kind." + place.kind()),
+                        metres, bearing);
+            }
+            Fit.line(where, line.withStyle(ChatFormatting.DARK_GRAY), SIDE_WIDTH, 0.8, 0.6);
         }
         final Text risk = row.findPaneOfTypeByID("risk", Text.class);
         if (risk != null) {
-            risk.setText(describe(place));
+            Fit.line(risk, describe(place), SIDE_WIDTH, 0.8, 0.6);
         }
         final Text known = row.findPaneOfTypeByID("known", Text.class);
         if (known != null) {
-            known.setText(place.known() <= 0
+            // the ally mark has this line's place, so an ally's row never shows both
+            known.setText(place.known() <= 0 || place.ally()
                     ? Component.empty()
                     : Component.translatable("com.colonist_thieves.gui.sightings.known", place.known())
                             .withStyle(ChatFormatting.DARK_GREEN));
+        }
+        // an ally's traffic is marked where nobody can miss it, and in the colour of a warning
+        final Text ally = row.findPaneOfTypeByID("ally", Text.class);
+        if (ally != null) {
+            if (place.ally()) {
+                Fit.line(ally, Component.translatable("com.colonist_thieves.gui.ally")
+                        .withStyle(ChatFormatting.DARK_RED), NAME_WIDTH, 0.8, 0.6);
+            } else {
+                ally.setText(Component.empty());
+            }
         }
         final ButtonImage send = row.findPaneOfTypeByID("send", ButtonImage.class);
         if (send != null) {
@@ -161,6 +194,15 @@ public class SightingsWindow extends AbstractModuleWindow<SightingsModuleView> {
                 clicked.setText(Component.translatable("com.colonist_thieves.gui.sightings.pinned"));
             });
         }
+    }
+
+    /** "no guards", "1 guard", "4 guards". */
+    private static MutableComponent guards(final int n) {
+        return n <= 0
+                ? Component.translatable("com.colonist_thieves.gui.sightings.guards.none")
+                : n == 1
+                ? Component.translatable("com.colonist_thieves.gui.sightings.guards.one")
+                : Component.translatable("com.colonist_thieves.gui.sightings.guards.many", n);
     }
 
     /**

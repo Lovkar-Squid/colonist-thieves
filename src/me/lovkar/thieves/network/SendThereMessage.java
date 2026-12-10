@@ -93,10 +93,12 @@ public record SendThereMessage(BlockPos building, BlockPos where, String work, l
                             final long convoy, final String verb) {
         final IColony colony = hideout.getColony();
         final Target target;
+        boolean ally = false;
         if (convoy != 0L) {
             final me.lovkar.thieves.target.Convoys.Seen seen = me.lovkar.thieves.target.Convoys.find(
                     level, hideout.getPosition(), hideout.getBuildingLevel(), colony, convoy);
             target = seen == null ? null : seen.target();
+            ally = seen != null && seen.ally();
         } else {
             target = Targets.at(level, where);
         }
@@ -121,9 +123,16 @@ public record SendThereMessage(BlockPos building, BlockPos where, String work, l
             work = me.lovkar.thieves.target.Work.ROB;
         }
         hideout.pin(new me.lovkar.thieves.target.Job(target, work));
-        return new Sent(true, Component.translatable(target.kind() == me.lovkar.thieves.target.TargetKind.CONVOY
-                        ? "com.colonist_thieves.gui.sightings.sent.convoy"
-                        : "com.colonist_thieves.gui.sightings.sent." + work.id(),
-                Component.literal(target.name())));
+        // the name of a convoy is the sender's colony's: never a translatable one on anything of MineColonies'
+        final Component name = Component.literal(target.name());
+        if (target.kind() != me.lovkar.thieves.target.TargetKind.CONVOY) {
+            return new Sent(true, Component.translatable("com.colonist_thieves.gui.sightings.sent." + work.id(), name));
+        }
+        // an ally's gets the warning here, where it can still be taken back from the board
+        return new Sent(true, Component.translatable(ally
+                        ? "com.colonist_thieves.gui.sightings.sent.ally"
+                        : target.carrierKind().bird()
+                        ? "com.colonist_thieves.gui.sightings.sent.bird"
+                        : "com.colonist_thieves.gui.sightings.sent.convoy", name));
     }
 }

@@ -4,6 +4,7 @@ import com.minecolonies.api.colony.IColony;
 import me.lovkar.thieves.assess.Assessment;
 import me.lovkar.thieves.compat.War;
 import me.lovkar.thieves.intel.Intel;
+import me.lovkar.thieves.target.Carrier;
 import me.lovkar.thieves.target.Convoys;
 import me.lovkar.thieves.target.Target;
 import me.lovkar.thieves.target.TargetKind;
@@ -62,13 +63,17 @@ public final class Interception {
         if (there == null || War.convoyEscort(level, target.convoy()) < 0) {
             return Result.empty();
         }
-        final Assessment reading = Assessment.of(level, target)
+        // what the war mod says it is now wins over what the board remembers: a job pinned under an
+        // older war mod (or an older save) is a plain convoy, and a bird must still be read as a bird
+        final Target live = there.kind() != Carrier.CONVOY && target.carrierKind() == Carrier.CONVOY
+                ? target.withCarrier(there.kind()) : target;
+        final Assessment reading = Assessment.of(level, live)
                 .softenedBy(Intel.known(level, target.key()), Intel.shaken(level, target.key()));
         final Outcome outcome = heist.roll(reading, random, learnedRoll);
         final List<ItemStack> take = new ArrayList<>();
         if (outcome.keepsLoot()) {
             take.addAll(War.robConvoy(level, target.convoy(),
-                    stacksFor(outcome, heist.skill(), heist.hideoutLevel() + learnedLoot)));
+                    stacksFor(live.carrierKind(), outcome, heist.skill(), heist.hideoutLevel() + learnedLoot)));
         }
         return new Result(outcome, take, reading);
     }
@@ -80,6 +85,20 @@ public final class Interception {
      * convoy set out with.
      */
     public static int stacksFor(final Outcome outcome, final int skill, final int hideoutLevel) {
+        return stacksFor(Carrier.CONVOY, outcome, skill, hideoutLevel);
+    }
+
+    /**
+     * The same for what he is robbing: a bird is a pigeon's or an eagle's one small load, so it
+     * gives up one stack however good the night was, and half of that, rounded up to one, when he
+     * was seen - which is the same one. The war mod still caps it at half of what the bird carries.
+     */
+    public static int stacksFor(final Carrier carrier, final Outcome outcome, final int skill, final int hideoutLevel) {
+        final int most = stacks(outcome, skill, hideoutLevel);
+        return carrier.bird() ? Math.min(1, most) : most;
+    }
+
+    private static int stacks(final Outcome outcome, final int skill, final int hideoutLevel) {
         final int clean = 2 + Math.max(0, hideoutLevel) / 2 + Math.max(0, skill) / 8;
         if (outcome == Outcome.CLEAN) {
             return clean;

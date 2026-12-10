@@ -8,6 +8,7 @@ import me.lovkar.thieves.Thieves;
 import me.lovkar.thieves.colony.LedgerModuleView;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -62,24 +63,25 @@ public class LedgerWindow extends AbstractModuleWindow<LedgerModuleView> {
     private void fillRow(final LedgerModuleView.Row night, final Pane row) {
         final Text place = row.findPaneOfTypeByID("place", Text.class);
         if (place != null) {
-            place.setText(Component.translatable("com.colonist_thieves.gui.ledger.place",
+            Fit.line(place, Component.translatable("com.colonist_thieves.gui.ledger.place",
                     night.day(), night.place().isEmpty()
                             ? Component.translatable("com.colonist_thieves.kind." + night.kind())
-                            : Component.literal(night.place())));
+                            : Component.literal(night.place())), 152, 1.0, 0.6);
         }
         final Text result = row.findPaneOfTypeByID("result", Text.class);
         if (result != null) {
             // a night's takings are worth printing when there were meant to be any; a scout who
             // came home with nothing has not failed, and the log should not read as though he had
             final boolean robbery = night.work().isEmpty() || "rob".equals(night.work());
-            result.setText((robbery
-                    ? Component.translatable("com.colonist_thieves.gui.ledger.result",
-                            Component.translatable("com.colonist_thieves.outcome." + night.outcome()),
-                            night.items())
+            final MutableComponent outcome = Component.translatable("com.colonist_thieves.outcome." + night.outcome());
+            // a night spent on an ally's road says so plainly, whatever came of it
+            final MutableComponent line = night.ally()
+                    ? Component.translatable("com.colonist_thieves.gui.ledger.result_ally", outcome, night.items())
+                    : robbery
+                    ? Component.translatable("com.colonist_thieves.gui.ledger.result", outcome, night.items())
                     : Component.translatable("com.colonist_thieves.gui.ledger.result_work",
-                            Component.translatable("com.colonist_thieves.work." + night.work()),
-                            Component.translatable("com.colonist_thieves.outcome." + night.outcome())))
-                    .withStyle(colourOf(night.outcome())));
+                            Component.translatable("com.colonist_thieves.work." + night.work()), outcome);
+            Fit.line(result, line.withStyle(colourOf(night.outcome())), 152, 0.8, 0.6);
         }
     }
 

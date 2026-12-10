@@ -21,8 +21,12 @@ public class BoardModuleView extends AbstractBuildingModuleView {
                        int ticksLeft, boolean sick) {
     }
 
-    /** One mark on the board, and what the thief who takes it has been told to do there. */
-    public record Mark(String name, String kind, BlockPos pos, int heat, String work) {
+    /**
+     * One mark on the board, and what the thief who takes it has been told to do there. A convoy
+     * names what it is in {@code carrier} ("" for a place) and says whether it is an ally's.
+     */
+    public record Mark(String name, String kind, BlockPos pos, int heat, String work, String carrier,
+                       boolean ally) {
     }
 
     private final List<Crew> crew = new ArrayList<>();
@@ -50,7 +54,7 @@ public class BoardModuleView extends AbstractBuildingModuleView {
         final int pinned = buf.readVarInt();
         for (int i = 0; i < pinned; i++) {
             marks.add(new Mark(buf.readUtf(), buf.readUtf(), buf.readBlockPos(),
-                    buf.readVarInt(), buf.readUtf()));
+                    buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readBoolean()));
         }
     }
 

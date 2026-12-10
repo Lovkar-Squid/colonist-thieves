@@ -67,7 +67,8 @@ public class BoardWindow extends AbstractModuleWindow<BoardModuleView> {
         }
         final Text doing = row.findPaneOfTypeByID("doing", Text.class);
         if (doing != null) {
-            doing.setText(whatHeIsDoing(thief));
+            // "Out on a caravan from Oakford to Millbrook - back in 12 min" is longer than the line
+            Fit.line(doing, whatHeIsDoing(thief), 152, 0.8, 0.6);
         }
     }
 
@@ -103,17 +104,33 @@ public class BoardWindow extends AbstractModuleWindow<BoardModuleView> {
     private void fillMark(final BoardModuleView.Mark mark, final Pane row) {
         final Text place = row.findPaneOfTypeByID("place", Text.class);
         if (place != null) {
-            place.setText(mark.name().isEmpty()
+            // the name of a caravan or a bird is two colonies' names long: it gets the whole row
+            Fit.line(place, mark.name().isEmpty()
                     ? Component.translatable("com.colonist_thieves.kind." + mark.kind())
-                    : Component.literal(mark.name()));
+                    : Component.literal(mark.name()), 154, 1.0, 0.6);
         }
         final Text detail = row.findPaneOfTypeByID("detail", Text.class);
         if (detail != null) {
             // the verb, not the kind: the line above already says what sort of place it is when it
-            // has no name of its own, and what he was told to do there is the thing worth reading
-            detail.setText(Component.translatable("com.colonist_thieves.gui.board.mark_detail",
-                    Component.translatable("com.colonist_thieves.work." + mark.work()),
-                    mark.pos().getX(), mark.pos().getZ(), mark.heat()).withStyle(heatColour(mark.heat())));
+            // has no name of its own, and what he was told to do there is the thing worth reading.
+            // Something on the road is somewhere else by now, so it says what it is instead of where
+            final MutableComponent line = mark.carrier().isEmpty()
+                    ? Component.translatable("com.colonist_thieves.gui.board.mark_detail",
+                            Component.translatable("com.colonist_thieves.work." + mark.work()),
+                            mark.pos().getX(), mark.pos().getZ(), mark.heat())
+                    : Component.translatable("com.colonist_thieves.gui.board.mark_road",
+                            Component.translatable("com.colonist_thieves.work." + mark.work()),
+                            Component.translatable("com.colonist_thieves.carrier." + mark.carrier()), mark.heat());
+            Fit.line(detail, line.withStyle(heatColour(mark.heat())), 110, 0.8, 0.6);
+        }
+        final Text ally = row.findPaneOfTypeByID("ally", Text.class);
+        if (ally != null) {
+            if (mark.ally()) {
+                Fit.line(ally, Component.translatable("com.colonist_thieves.gui.ally")
+                        .withStyle(ChatFormatting.DARK_RED), 110, 0.8, 0.6);
+            } else {
+                ally.setText(Component.empty());
+            }
         }
         final ButtonImage unpin = row.findPaneOfTypeByID("unpin", ButtonImage.class);
         if (unpin != null) {

@@ -21,6 +21,7 @@ import sys
 # (prefix, source file, the regex that finds the ids in it)
 BUILT = [
     ("com.colonist_thieves.kind.", "src/me/lovkar/thieves/target/TargetKind.java"),
+    ("com.colonist_thieves.carrier.", "src/me/lovkar/thieves/target/Carrier.java"),
     ("com.colonist_thieves.work.", "src/me/lovkar/thieves/target/Work.java"),
     ("com.colonist_thieves.outcome.", "src/me/lovkar/thieves/job/Outcome.java"),
     ("com.colonist_thieves.gui.sightings.sent.", "src/me/lovkar/thieves/target/Work.java"),

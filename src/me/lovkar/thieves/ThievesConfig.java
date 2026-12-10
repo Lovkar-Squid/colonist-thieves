@@ -22,6 +22,10 @@ public final class ThievesConfig {
     private static final ModConfigSpec.IntValue CONVOY_RANGE;
     private static final ModConfigSpec.IntValue ESCORT_WEIGHT;
     private static final ModConfigSpec.BooleanValue CONVOY_THEFT;
+    private static final ModConfigSpec.BooleanValue BIRD_THEFT;
+    private static final ModConfigSpec.IntValue PIGEON_WATCH;
+    private static final ModConfigSpec.IntValue EAGLE_WATCH;
+    private static final ModConfigSpec.BooleanValue ALLIES_CARAVANS;
 
     static {
         final ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -53,6 +57,25 @@ public final class ThievesConfig {
                         "On by default. It is a switch of its own and not allowPlayerColonyTheft, because a convoy",
                         "always belongs to another colony: turn this off to keep every convoy on this server safe.")
                 .define("allowConvoyTheft", true);
+        BIRD_THEFT = builder
+                .comment("With Colonies at War 0.4.0: a Hideout may send a thief at a pigeon or an eagle on its",
+                        "flight. A bird has no escort and gives up one stack at most. Turn this off to keep every",
+                        "bird safe while caravans and convoys stay fair game (allowConvoyTheft still covers all three).")
+                .define("allowBirdTheft", true);
+        PIGEON_WATCH = builder
+                .comment("With Colonies at War 0.4.0: what a thief has to beat to snare a pigeon, 0-100, before the",
+                        "heat on that flight is added. A bird has no escort to count, so this stands in for one.")
+                .defineInRange("pigeonWatch", 45, 0, 100);
+        EAGLE_WATCH = builder
+                .comment("With Colonies at War 0.4.0: the same for an eagle, which is faster, stronger and",
+                        "far harder to take than a pigeon.")
+                .defineInRange("eagleWatch", 70, 0, 100);
+        ALLIES_CARAVANS = builder
+                .comment("With Colonies at War 0.4.0: the Hideout offers the convoys, caravans and birds of an ally,",
+                        "marked 'your ally'. A thief who is seen robbing one of them betrays the alliance: it ends at",
+                        "once and everybody who saw it thinks less of you. Turn this off and an ally's traffic is",
+                        "never offered at all.")
+                .define("offerAlliesCaravans", true);
         builder.pop();
         SPEC = builder.build();
     }
@@ -85,6 +108,26 @@ public final class ThievesConfig {
 
     public static boolean allowConvoyTheft() {
         return read(CONVOY_THEFT, true);
+    }
+
+    /** Whether the Hideout offers pigeons and eagles in flight at all. */
+    public static boolean allowBirdTheft() {
+        return read(BIRD_THEFT, true);
+    }
+
+    /** What a pigeon adds to a thief's roll, standing in for the escort it has not got. */
+    public static int pigeonWatch() {
+        return read(PIGEON_WATCH, 45);
+    }
+
+    /** What an eagle adds to a thief's roll. */
+    public static int eagleWatch() {
+        return read(EAGLE_WATCH, 70);
+    }
+
+    /** Whether an ally's traffic is offered (marked, and a seen theft is betrayal) or hidden. */
+    public static boolean offerAlliesCaravans() {
+        return read(ALLIES_CARAVANS, true);
     }
 
     private static boolean read(final ModConfigSpec.BooleanValue value, final boolean fallback) {

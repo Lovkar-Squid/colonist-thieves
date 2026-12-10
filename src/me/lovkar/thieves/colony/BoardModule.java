@@ -66,6 +66,11 @@ public class BoardModule extends AbstractBuildingModule implements IPersistentMo
             buf.writeBlockPos(mark.pos());
             buf.writeVarInt(heatOf(hideout, mark));
             buf.writeUtf(pinned.work().id());
+            // what a convoy target is - caravan, pigeon, eagle - and whether it is an ally's: the
+            // board says so on the mark, because it is still not too late to drop it from here
+            buf.writeUtf(mark.convoy() != 0L ? mark.carrierKind().id() : "");
+            buf.writeBoolean(mark.kind() == me.lovkar.thieves.target.TargetKind.CONVOY
+                    && me.lovkar.thieves.compat.War.allied(hideout.getColony(), mark.colonyId()));
         }
     }
 
