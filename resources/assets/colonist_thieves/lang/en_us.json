@@ -28,7 +28,7 @@
   "com.colonist_thieves.gui.board.marks": "Marks waiting",
   "com.colonist_thieves.gui.board.nomarks": "Nothing pinned. Use a Mark on somewhere worth robbing, then hand it in here.",
   "com.colonist_thieves.gui.board.unpin": "Drop",
-  "com.colonist_thieves.gui.board.out": "Out on %s - back in %s",
+  "com.colonist_thieves.gui.board.out": "Back in %2$s - out on %1$s",
   "com.colonist_thieves.gui.board.sick": "Laid up sick",
   "com.colonist_thieves.gui.board.waiting": "Waiting for dark",
   "com.colonist_thieves.gui.board.seconds": "%ss",

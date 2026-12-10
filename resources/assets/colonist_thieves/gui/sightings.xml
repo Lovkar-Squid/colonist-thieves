@@ -21,10 +21,14 @@
     <list id="places" size="168 195" pos="11 46"
           emptytext="$(com.colonist_thieves.gui.sightings.empty)" emptycolor="black">
         <box size="100% 40" linewidth="0">
-            <text id="place" size="112 11" pos="3 1" color="black"/>
-            <text id="where" size="112 10" pos="3 12" color="black" textscale="0.8"/>
-            <text id="risk" size="112 10" pos="3 21" color="black" textscale="0.8"/>
-            <text id="known" size="112 10" pos="3 30" color="black" textscale="0.8"/>
+            <!-- a list row is 8 narrower than the list (the scrollbar): everything ends by x 157.
+                 The name takes the whole row - the Send button starts below it - and the two lines
+                 beside the button are 108 wide. The last line is the ally mark, or "scouted". -->
+            <text id="place" size="154 10" pos="3 1" color="black"/>
+            <text id="where" size="108 10" pos="3 12" color="black" textscale="0.8"/>
+            <text id="risk" size="108 10" pos="3 21" color="black" textscale="0.8"/>
+            <text id="known" size="108 10" pos="3 30" color="black" textscale="0.8"/>
+            <text id="ally" size="154 10" pos="3 30" color="black" textscale="0.8"/>
             <button id="send" size="38 17" pos="116 11" color="black"
                     source="minecolonies:textures/gui/builderhut/builder_button_small.png"
                     disabled="minecolonies:textures/gui/builderhut/builder_button_small_disabled.png"
