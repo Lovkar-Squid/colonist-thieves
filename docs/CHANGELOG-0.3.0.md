@@ -39,7 +39,7 @@ reads as a convoy, which is what it was; a log from 0.2.1 has no allies in it. W
 three new bridge calls, caravans still show, as plain convoys, and nobody is anybody's ally.
 
 Checked on the headless test server (`tools/caravangate`, with Colonies at War 0.4.0): a caravan
-with two guards, a pigeon and an eagle pass Ashgrove's Hideout and are listed, each by its own name;
+with two guards, a pigeon and an eagle, sent from Oakford's Caravan Post, pass Ashgrove's Hideout and are listed, each by its own name;
 with `allowBirdTheft` off only the caravan is; the watches read 16, 45 and 70; a clean job on the pigeon
 takes one stack and no more than half; Ashgrove ally to Oakford sees the red line on all three,
 loses it when `offerAlliesCaravans` is off, and a forced catch ends the alliance, drops Millbrook's

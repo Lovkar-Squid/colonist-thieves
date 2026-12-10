@@ -5,6 +5,7 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.tileentities.AbstractTileEntityColonyBuilding;
+import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -29,8 +30,12 @@ import me.lovkar.thieves.target.Job;
 import me.lovkar.thieves.target.Target;
 import me.lovkar.thieves.target.TargetKind;
 import me.lovkar.thieves.target.Work;
+import me.lovkar.war.Warfare;
 import me.lovkar.war.api.WarBridge;
+import me.lovkar.war.campaign.Campaigns;
 import me.lovkar.war.campaign.Caravans;
+import me.lovkar.war.colony.BuildingCaravanPost;
+import me.lovkar.war.colony.CaravanBayModule;
 import me.lovkar.war.colony.Standing;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -43,6 +48,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -60,7 +66,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -68,10 +76,13 @@ import java.util.UUID;
  *
  * <p>Three colonies. Oakford sends a caravan with two guards, a pigeon and an eagle to Millbrook,
  * 800 blocks east; Ashgrove stands 250 blocks along that road with a level 3 Hideout and a thief
- * hired into it on paper (so his own AI never runs and never takes what the gate pins). The three
- * trips are put on the war mod's road directly, by the war mod's own list of trips, a quarter of
- * the way along - the same sort of stand-in the other gates use for what a headless world cannot
- * reach - and everything the thief does with them goes through the mod's own code: the Hideout's
+ * hired into it on paper (so his own AI never runs and never takes what the gate pins). Oakford
+ * sends all three the war mod's own way: goods in its level 4 Caravan Post, lines on the post's
+ * bay for Millbrook, {@code Caravans.send} with two of its War Room's knights for the caravan and
+ * by pigeon and by eagle for the birds, and the carter's walk out marked done so the war mod's
+ * clock puts the caravan on the road. The only stand-in is the clock: each trip's times are moved
+ * so it is a quarter of the way along now (the war mod's own gates move them the same way to
+ * reach an arrival). Everything the thief does with them goes through the mod's own code: the Hideout's
  * list ({@code SightingsModule.everything}) and what it sends to the client, the board's wire, the
  * Send button's server half, the roll and the take ({@code Interception.intercept}) and the books
  * ({@code EntityAIWorkThief.reckon}).</p>
@@ -88,9 +99,9 @@ public final class CaravanGate {
     private static final Logger LOGGER = LoggerFactory.getLogger("caravangate");
     private static final int SETUP = 40;
     private static final int HIRE = 60;
-    private static final int RUN = 140;
+    /** Long enough after the hire for the knights to stand in the world, fit to go. */
+    private static final int RUN = 200;
     private static final int TIMEOUT = 600;
-    private static final int TRIP = 24000;
     private static final String CARAVAN = "a caravan from Oakford to Millbrook";
     private static final String PIGEON = "a pigeon from Oakford to Millbrook";
     private static final String EAGLE = "an eagle from Oakford to Millbrook";
@@ -105,6 +116,8 @@ public final class CaravanGate {
     private BlockPos millCentre;
     private BlockPos ashCentre;
     private BuildingHideout hideout;
+    private IBuilding room;
+    private BuildingCaravanPost oakPost;
     private ICitizenData thief;
     private Caravans.Trip caravan;
     private Caravans.Trip pigeon;
@@ -188,6 +201,19 @@ public final class CaravanGate {
         hut(oakford, oakCentre, townHall);
         hut(millbrook, millCentre, townHall);
         hut(ashgrove, ashCentre, townHall);
+        room = hut(oakford, oakCentre.offset(0, 0, 12), Warfare.BLOCK_HUT_WAR_ROOM.get());
+        if (room != null) {
+            room.setBuildingLevel(2);
+        }
+        final IBuilding postHut = hut(oakford, oakCentre.offset(10, 0, 0), Warfare.BLOCK_HUT_CARAVAN_POST.get());
+        oakPost = postHut instanceof BuildingCaravanPost p ? p : null;
+        if (oakPost != null) {
+            oakPost.setBuildingLevel(4);
+        }
+        check("Oakford has a level 2 War Room and a level 4 Caravan Post, which keeps a pigeon and an eagle",
+                room != null && room.getBuildingLevel() == 2 && oakPost != null && oakPost.getBuildingLevel() == 4
+                        && Caravans.kept(oakPost, Caravans.KIND_PIGEON) > 0 && Caravans.kept(oakPost, Caravans.KIND_EAGLE) > 0,
+                room + " / " + oakPost);
         final IBuilding hut = hut(ashgrove, ashCentre.offset(-12, 0, 0), Thieves.BLOCK_HUT.get());
         hideout = hut instanceof BuildingHideout h ? h : null;
         if (hideout != null) {
@@ -238,43 +264,72 @@ public final class CaravanGate {
         final boolean hired = crew != null && crew.assignCitizen(thief);
         check("a thief is hired into the Hideout", hired && thief.getJob() instanceof JobThief,
                 thief.getName() + " -> " + (thief.getJob() == null ? "no job" : thief.getJob().getClass().getSimpleName()));
+        if (room == null || oakPost == null) {
+            check("Oakford's War Room and Caravan Post to hire into", false, "missing");
+            return;
+        }
+        // Oakford's men have bodies: the war mod sends only knights who stand in the world, and a carter who is home
+        for (int i = 0; i < 3; i++) {
+            hireInto(oakford, room, room.getPosition().offset(2, 1, 2 + i));
+        }
+        hireInto(oakford, oakPost, oakPost.getPosition().offset(-2, 1, 2));
+        check("Oakford hires three knights into its War Room and a carter into its Caravan Post",
+                room.getAllAssignedCitizen().size() == 3 && Caravans.carters(oakPost).size() == 1,
+                room.getAllAssignedCitizen().size() + " knights, " + Caravans.carters(oakPost).size() + " carter");
+    }
+
+    private ICitizenData hireInto(final IColony colony, final IBuilding building, final BlockPos at) {
+        final WorkerBuildingModule module = building.getFirstModuleOccurance(WorkerBuildingModule.class);
+        final ICitizenData data = colony.getCitizenManager().createAndRegisterCivilianData();
+        colony.getCitizenManager().spawnOrCreateCitizen(data, level, at);
+        final boolean ok = module != null && module.assignCitizen(data);
+        LOGGER.info("[caravangate] {} hired into {}: {} -> {}", data.getName(), building.getClass().getSimpleName(), ok,
+                data.getJob() == null ? "no job" : data.getJob().getClass().getSimpleName());
+        return data;
     }
 
     // ------------------------------------------------------------------ the road
 
-    /** One trip of Oakford's, out on the road a quarter of the way to Millbrook, put on the war mod's list. */
-    private Caravans.Trip trip(final long id, final String kind, final int guards, final List<ItemStack> goods) {
-        final long now = now();
-        final Caravans.Trip t = new Caravans.Trip();
-        t.id = id;
-        t.kind = kind;
-        t.from = oakford.getID();
-        t.to = millbrook.getID();
-        t.post = oakCentre.asLong();
-        t.dest = millCentre.asLong();
-        t.carter = 0;
-        t.guards = new int[guards];
-        t.goods = new ArrayList<>(goods);
-        t.phase = Caravans.OUT;
-        t.departed = now - TRIP / 4;
-        t.arrive = t.departed + TRIP;
-        t.home = t.arrive + TRIP;
-        t.travel = TRIP;
-        t.fromName = "Oakford";
-        t.toName = "Millbrook";
+    /**
+     * Oakford sends one trip to Millbrook the war mod's own way: the goods go into its Caravan Post,
+     * a line for each on the post's bay, and {@code Caravans.send} orders it out - by caravan with
+     * {@code guards} of the War Room's knights, or by a bird. A caravan then waits for its carter to
+     * walk it out; the gate marks that walk done and lets the war mod's clock put it on the road.
+     */
+    private Caravans.Trip send(final String how, final int guards, final ItemStack... goods) {
+        final int mill = millbrook.getID();
+        final CaravanBayModule bay = CaravanBayModule.of(oakPost);
+        final Map<Item, Integer> lines = new LinkedHashMap<>();
+        for (final ItemStack stack : goods) {
+            InventoryUtils.addItemStackToProvider(oakPost, stack.copy());
+            lines.merge(stack.getItem(), stack.getCount(), Integer::sum);
+        }
+        final List<String> refused = new ArrayList<>();
+        for (final Map.Entry<Item, Integer> line : lines.entrySet()) {
+            final String no = bay.add(mill, new ItemStack(line.getKey()), line.getValue(), Caravans.SEND, 0L);
+            if (no != null) {
+                refused.add(no);
+            }
+        }
+        final Caravans.Sent sent = Caravans.send(level, oakford, oakPost, mill, guards, how);
+        final Caravans.Trip t = sent.trip();
+        if (t != null && Caravans.LEAVING.equals(t.phase)) {
+            Caravans.markReady(t.id);
+            Caravans.of(server).tick(server, now());
+        }
+        LOGGER.info("[caravangate] Oakford sends by {}: {}", how, t == null ? "refused " + sent.reason() + " " + refused
+                : t.kind + " #" + t.id + " " + t.phase + ", " + t.guards.length + " guard(s), " + items(t.goods) + " items in "
+                        + t.goods.size() + " stack(s), " + t.travel + " ticks one way");
         return t;
     }
 
-    @SuppressWarnings("unchecked")
-    private void put(final Caravans.Trip... trips) throws Exception {
-        final Caravans data = Caravans.of(server);
-        final java.lang.reflect.Field f = Caravans.class.getDeclaredField("trips");
-        f.setAccessible(true);
-        final List<Caravans.Trip> all = (List<Caravans.Trip>) f.get(data);
-        for (final Caravans.Trip t : trips) {
-            all.add(t);
-        }
-        data.setDirty();
+    /** The clock, stood in for: the trip set out a quarter of its own way ago, so it is a quarter along now. */
+    private void aQuarterAlong(final Caravans.Trip t) {
+        final int travel = Math.max(4, t.travel);
+        t.departed = now() - travel / 4;
+        t.arrive = t.departed + travel;
+        t.home = t.arrive + travel;
+        Caravans.of(server).setDirty();
     }
 
     private void run() throws Exception {
@@ -284,13 +339,32 @@ public final class CaravanGate {
         }
         final BlockPos post = hideout.getPosition();
         final int weight = ThievesConfig.convoyEscortWeight();
-        caravan = trip(Caravans.FIRST_ID + 1, Caravans.KIND_CARAVAN, 2, List.of(
-                new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.BREAD, 32)));
-        pigeon = trip(Caravans.FIRST_ID + 2, Caravans.KIND_PIGEON, 0, List.of(
-                new ItemStack(Items.BREAD, 8), new ItemStack(Items.COAL, 8), new ItemStack(Items.APPLE, 8)));
-        eagle = trip(Caravans.FIRST_ID + 3, Caravans.KIND_EAGLE, 0, List.of(
-                new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.GOLD_INGOT, 64)));
-        put(caravan, pigeon, eagle);
+        final int fit = Campaigns.guardsAtHome(oakford);
+        caravan = send(Caravans.BY_CARAVAN, 2, new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.IRON_INGOT, 64),
+                new ItemStack(Items.BREAD, 32));
+        pigeon = send(Caravans.BY_PIGEON, 0, new ItemStack(Items.BREAD, 16));
+        eagle = send(Caravans.BY_EAGLE, 0, new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.GOLD_INGOT, 64));
+        final long now = now();
+        check("Oakford's Caravan Post sends a caravan with 2 guards, a pigeon and an eagle to Millbrook, all on the road",
+                caravan != null && pigeon != null && eagle != null
+                        && caravan.id >= Caravans.FIRST_ID && pigeon.id >= Caravans.FIRST_ID && eagle.id >= Caravans.FIRST_ID
+                        && Caravans.KIND_CARAVAN.equals(caravan.kind) && Caravans.KIND_PIGEON.equals(pigeon.kind)
+                        && Caravans.KIND_EAGLE.equals(eagle.kind)
+                        && caravan.onTheRoad(now) && pigeon.onTheRoad(now) && eagle.onTheRoad(now)
+                        && caravan.guards.length == 2 && pigeon.guards.length == 0 && eagle.guards.length == 0
+                        && caravan.from == oakford.getID() && caravan.to == millbrook.getID()
+                        && pigeon.to == millbrook.getID() && eagle.to == millbrook.getID()
+                        && items(caravan.goods) == 160 && items(pigeon.goods) == 16 && pigeon.goods.size() == 1
+                        && items(eagle.goods) == 128,
+                fit + " knights fit; " + (caravan == null ? "no caravan" : caravan.phase + " " + caravan.guards.length + "g "
+                        + items(caravan.goods)) + " / " + (pigeon == null ? "no pigeon" : pigeon.phase + " " + items(pigeon.goods))
+                        + " / " + (eagle == null ? "no eagle" : eagle.phase + " " + items(eagle.goods)));
+        if (caravan == null || pigeon == null || eagle == null) {
+            return;
+        }
+        aQuarterAlong(caravan);
+        aQuarterAlong(pigeon);
+        aQuarterAlong(eagle);
         final BlockPos at = caravan.whereNow(now());
         LOGGER.info("[caravangate] three trips at {}; Hideout at {}, {} blocks off, range {} at level 3", at.toShortString(),
                 post.toShortString(), Math.round(Math.hypot(at.getX() - post.getX(), at.getZ() - post.getZ())),
@@ -368,11 +442,11 @@ public final class CaravanGate {
         final Interception.Result pigeonTake = Interception.intercept(level, pigeonJob, post, 3, ashgrove, 0, 0, luck(Integer.MAX_VALUE));
         final int pigeonItems = items(pigeonTake.take());
         check("4. a clean job on the pigeon: one stack at most, and at most half of what it carries",
-                pigeonTake.outcome() == Outcome.CLEAN && pigeonTake.take().size() == 1 && pigeonItems > 0 && pigeonItems <= 12
+                pigeonTake.outcome() == Outcome.CLEAN && pigeonTake.take().size() == 1 && pigeonItems > 0 && pigeonItems <= 8
                         && Interception.stacksFor(Outcome.CLEAN, skill, 3) > 1
                         && Interception.stacksFor(Carrier.PIGEON, Outcome.CLEAN, skill, 3) == 1
                         && Interception.stacksFor(Carrier.EAGLE, Outcome.SPOTTED, skill, 3) == 1,
-                pigeonTake.outcome().id() + ", " + pigeonTake.take().size() + " stack(s), " + pigeonItems + " of 24 items");
+                pigeonTake.outcome().id() + ", " + pigeonTake.take().size() + " stack(s), " + pigeonItems + " of 16 items");
         final Heist caravanJob = Heist.begin(new Job(c.target(), Work.ROB), post, now(), skill, 3, 0f);
         final Interception.Result caravanTake = Interception.intercept(level, caravanJob, post, 3, ashgrove, 0, 0, luck(Integer.MAX_VALUE));
         final int caravanItems = items(caravanTake.take());
@@ -401,7 +475,7 @@ public final class CaravanGate {
                 luck(Integer.MAX_VALUE));
         check("4. a pigeon pinned as a plain convoy is still read and robbed as a bird",
                 pigeonAsConvoy.carrierKind() == Carrier.CONVOY && plainPigeon.outcome() == Outcome.CLEAN
-                        && plainPigeon.take().size() <= 1 && pigeonItems + items(plainPigeon.take()) <= 12
+                        && plainPigeon.take().size() <= 1 && pigeonItems + items(plainPigeon.take()) <= 8
                         && plainPigeon.there().vigilance() == ThievesConfig.pigeonWatch()
                                 + me.lovkar.thieves.target.Heat.of(level, p.target().key()),
                 plainPigeon.outcome().id() + ", " + plainPigeon.take().size() + " stack(s), watch "
