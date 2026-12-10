@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-or-later"
+[[mods]]
+modId="caravangate"
+version="1.0.0"
+displayName="Colonist Thieves - caravan gate"
+description="Headless test: the Hideout sees caravans, pigeons and eagles on the road by kind, marks an ally's, rolls against the right watch, and a seen theft from an ally is betrayal."
+[[dependencies.caravangate]]
+modId="colonist_thieves"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="SERVER"
+[[dependencies.caravangate]]
+modId="colonies_at_war"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="SERVER"
+[[dependencies.caravangate]]
+modId="minecolonies"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="SERVER"
