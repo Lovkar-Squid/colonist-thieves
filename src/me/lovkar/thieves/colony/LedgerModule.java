@@ -30,6 +30,7 @@ public class LedgerModule extends AbstractBuildingModule implements IPersistentM
             buf.writeUtf(entry.outcome() == null ? "" : entry.outcome());
             buf.writeVarInt(entry.items());
             buf.writeUtf(entry.work() == null ? "rob" : entry.work());
+            buf.writeBoolean(entry.ally());
         }
     }
 }

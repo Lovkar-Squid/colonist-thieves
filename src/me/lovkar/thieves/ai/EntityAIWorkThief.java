@@ -421,6 +421,9 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
                               final Heist heist, final Outcome outcome, final int took,
                               final ThievesResearch.Bonuses learned) {
         final Target target = heist.target();
+        // asked before anything is told to the war mod: it is whether they are allies at this moment
+        // that decides what being seen is, and offend below may end the alliance
+        final boolean ally = target.kind() == TargetKind.CONVOY && War.allied(mine, target.colonyId());
         // a cold trail never makes a job free - somebody always notices something
         if (outcome != Outcome.EMPTY) {
             Heat.raise(world, target.key(),
@@ -431,7 +434,12 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
         // reading "day 1, day 0, day 2" for nights that happened in order. getGameTime only ever
         // counts up, so the number beside a night is the night it actually was.
         building.record(new BuildingHideout.Entry(target.name(), target.kind().id(),
-                world.getGameTime() / 24000L, outcome.id(), took, heist.work().id()));
+                world.getGameTime() / 24000L, outcome.id(), took, heist.work().id(), ally));
+        if (ally) {
+            Thieves.LOGGER.info("[thief] this was your ally's: {} - {}{}", target.name(),
+                    outcome.discovered() ? "he was seen, which is betrayal" : "nobody saw him",
+                    outcome == Outcome.EMPTY ? " (the road was empty)" : "");
+        }
         tally(building, heist, outcome, took);
 
         if (outcome.discovered() && target.kind().diplomatic()) {
@@ -509,11 +517,14 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
             if (theirs == null) {
                 return;
             }
-            // a convoy's sender hears it was on the road, and which convoy
+            // a convoy's sender hears it was on the road, and which convoy; a bird has no escort to
+            // do the catching, so its sender hears about the snare instead
+            final boolean bird = target.carrierKind().bird();
             final Component text = target.kind() == TargetKind.CONVOY
                     ? Component.translatable(outcome == Outcome.CAUGHT
-                            ? "com.colonist_thieves.victim.convoy_caught"
-                            : "com.colonist_thieves.victim.convoy_seen", mine.getName(), target.name())
+                            ? (bird ? "com.colonist_thieves.victim.bird_caught" : "com.colonist_thieves.victim.convoy_caught")
+                            : (bird ? "com.colonist_thieves.victim.bird_seen" : "com.colonist_thieves.victim.convoy_seen"),
+                            mine.getName(), target.name())
                     : Component.literal(outcome == Outcome.CAUGHT
                             ? "We caught a thief from " + mine.getName() + " in our stores."
                             : "Somebody from " + mine.getName() + " was seen in our warehouse.");

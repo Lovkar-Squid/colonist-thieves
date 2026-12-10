@@ -72,14 +72,17 @@ public final class Profiles {
     }
 
     /**
-     * A convoy on the road, read through the war mod: its escort is the whole of its defence.
+     * Something on the road, read through the war mod: a convoy or a caravan by its escort, a bird
+     * by the odds of snaring it.
      *
-     * <p>Each guard riding with it adds the configured weight to the watch, and nothing else does -
-     * no walls on a road, no garrison at home to count - so a convoy that left with no escort is
-     * the easiest night in the game, and one with six knights is not. An escort the war mod cannot
-     * report (-1: the convoy has arrived, or is unknown) is read as none here; that is only ever
-     * what the list shows, because the interception itself never rolls against a convoy that is
-     * not on the road.</p>
+     * <p>Each guard riding with a convoy or a caravan adds the configured weight to the watch, and
+     * nothing else does - no walls on a road, no garrison at home to count - so one that left with
+     * no escort is the easiest night in the game, and one with six knights is not. A pigeon or an
+     * eagle has no escort to count: it is read as the configured {@code pigeonWatch} or
+     * {@code eagleWatch} instead, plus the heat on that flight, the way a guard's weight is. An
+     * escort the war mod cannot report (-1: it has arrived, or is unknown) is read as none here;
+     * that is only ever what the list shows, because the interception itself never rolls against
+     * something that is not on the road.</p>
      */
     public static Assessment convoy(final ServerLevel level, final Target target) {
         final long id = target.convoy();
@@ -87,10 +90,19 @@ public final class Profiles {
                 me.lovkar.thieves.compat.War.convoyCargo(level, id).size(), Heat.of(level, target.key()));
     }
 
-    /** The same reading from numbers already in hand: the escort, the stacks carried and the heat. */
+    /**
+     * The same reading from numbers already in hand: the escort, the stacks carried and the heat.
+     * What it is - convoy, caravan or bird - comes from the target, so a 0.2.1 target is a convoy.
+     */
     public static Assessment convoy(final Target target, final int escort, final int stacks, final int heat) {
-        final int guards = Math.max(0, escort);
-        final int watch = Math.min(100, guards * me.lovkar.thieves.ThievesConfig.convoyEscortWeight() + heat);
+        final me.lovkar.thieves.target.Carrier carrier = target.carrierKind();
+        final int guards = carrier.bird() ? 0 : Math.max(0, escort);
+        final int base = switch (carrier) {
+            case PIGEON -> me.lovkar.thieves.ThievesConfig.pigeonWatch();
+            case EAGLE -> me.lovkar.thieves.ThievesConfig.eagleWatch();
+            default -> guards * me.lovkar.thieves.ThievesConfig.convoyEscortWeight();
+        };
+        final int watch = Math.min(100, base + heat);
         // the escort is "away" in the colony's sense - out on the road, not at home on the walls
         return new Assessment(target.name(), TargetKind.CONVOY, 0, guards, 0, 0, 0,
                 Math.min(100, Math.max(0, stacks) * 10), watch, 10);

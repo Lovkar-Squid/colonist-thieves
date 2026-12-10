@@ -70,14 +70,25 @@ public class BuildingHideout extends AbstractBuilding {
     /** One in-game day of rest between jobs he chose himself. An order on the board ignores it. */
     public static final long REST_TICKS = 24000L;
 
-    /** One night's work, as the hut remembers it. */
-    public record Entry(String place, String kind, long day, String outcome, int items, String work) {
+    /**
+     * One night's work, as the hut remembers it. {@code ally} is true when the convoy, caravan or
+     * bird belonged to a colony that was this one's ally when he went out: the log says so plainly,
+     * because that night was not an ordinary one whatever came of it.
+     */
+    public record Entry(String place, String kind, long day, String outcome, int items, String work,
+                        boolean ally) {
+
+        /** A night with nobody's ally in it. */
+        public Entry(final String place, final String kind, final long day, final String outcome,
+                     final int items, final String work) {
+            this(place, kind, day, outcome, items, work, false);
+        }
 
         /** A night that was written before there was anything to do but rob. */
         public static Entry robbery(final String place, final String kind, final long day,
                                     final String outcome, final int items) {
             return new Entry(place, kind, day, outcome, items,
-                    me.lovkar.thieves.target.Work.ROB.id());
+                    me.lovkar.thieves.target.Work.ROB.id(), false);
         }
 
         CompoundTag save() {
@@ -88,6 +99,9 @@ public class BuildingHideout extends AbstractBuilding {
             tag.putString("outcome", outcome);
             tag.putInt("items", items);
             tag.putString("work", work);
+            if (ally) {
+                tag.putBoolean("ally", true);          // absent in a 0.2.1 log, which had no allies in it
+            }
             return tag;
         }
 
@@ -95,13 +109,14 @@ public class BuildingHideout extends AbstractBuilding {
             return new Entry(tag.getString("place"), tag.getString("kind"),
                     tag.getLong("day"), tag.getString("outcome"), tag.getInt("items"),
                     tag.contains("work") ? tag.getString("work")
-                            : me.lovkar.thieves.target.Work.ROB.id());
+                            : me.lovkar.thieves.target.Work.ROB.id(),
+                    tag.getBoolean("ally"));
         }
 
         /** One line for the log: "day 14  Village Forest (village)  rob  clean  13 item(s)". */
         public String line() {
             return "day " + day + "  " + place + " (" + kind + ")  " + work + "  " + outcome
-                    + "  " + items + " item(s)";
+                    + "  " + items + " item(s)" + (ally ? "  (your ally's)" : "");
         }
     }
 

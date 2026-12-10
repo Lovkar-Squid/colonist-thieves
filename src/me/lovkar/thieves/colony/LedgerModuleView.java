@@ -16,7 +16,8 @@ import java.util.List;
 public class LedgerModuleView extends AbstractBuildingModuleView {
 
     /** One night, as the window shows it. */
-    public record Row(String place, String kind, long day, String outcome, int items, String work) {
+    public record Row(String place, String kind, long day, String outcome, int items, String work,
+                      boolean ally) {
     }
 
     private final List<Row> rows = new ArrayList<>();
@@ -27,7 +28,7 @@ public class LedgerModuleView extends AbstractBuildingModuleView {
         final int count = buf.readVarInt();
         for (int i = 0; i < count; i++) {
             rows.add(new Row(buf.readUtf(), buf.readUtf(), buf.readVarLong(),
-                    buf.readUtf(), buf.readVarInt(), buf.readUtf()));
+                    buf.readUtf(), buf.readVarInt(), buf.readUtf(), buf.readBoolean()));
         }
     }
 

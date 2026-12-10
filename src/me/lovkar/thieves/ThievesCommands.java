@@ -214,10 +214,15 @@ public final class ThievesCommands {
         }
         final StringBuilder out = new StringBuilder("on the road within " + range + " blocks:");
         for (final me.lovkar.thieves.target.Convoys.Seen seen : road) {
+            // "<id>  a caravan from Oakford to Millbrook - caravan, 140 blocks, 2 guard(s), 3 stack(s)"
+            // and, for an ally's, a last word that says what being seen costs
             out.append("\n  ").append(seen.target().convoy()).append("  ").append(seen.target().name())
-                    .append(" - ").append(Math.round(Math.sqrt(seen.target().pos().distSqr(home))))
-                    .append(" blocks, ").append(seen.escort()).append(" guard(s), ")
-                    .append(seen.stacks()).append(" stack(s)");
+                    .append(" - ").append(seen.kind().id()).append(", ")
+                    .append(Math.round(Math.sqrt(seen.target().pos().distSqr(home))))
+                    .append(" blocks, ")
+                    .append(seen.kind().bird() ? "no guard" : seen.escort() + " guard(s)").append(", ")
+                    .append(seen.stacks()).append(" stack(s)")
+                    .append(seen.ally() ? " - YOUR ALLY: if he is seen, it is betrayal" : "");
         }
         source.sendSuccess(() -> Component.literal(out.toString()), false);
         return road.size();
@@ -238,7 +243,8 @@ public final class ThievesCommands {
                         me.lovkar.thieves.target.Work.ROB.id());
         if (!sent.pinned()) {
             source.sendFailure(Component.literal("convoy " + id + " is not on the road within reach of this"
-                    + " Hideout, is this colony's own, or is already on the board"));
+                    + " Hideout, is this colony's own, is hidden by the config (birds, an ally's), or is already"
+                    + " on the board"));
             return 0;
         }
         final int onBoard = hideout.board().size();
