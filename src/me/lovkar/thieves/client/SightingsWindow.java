@@ -165,7 +165,8 @@ public class SightingsWindow extends AbstractModuleWindow<SightingsModuleView> {
         }
         final Text known = row.findPaneOfTypeByID("known", Text.class);
         if (known != null) {
-            known.setText(place.known() <= 0
+            // the ally mark has this line's place, so an ally's row never shows both
+            known.setText(place.known() <= 0 || place.ally()
                     ? Component.empty()
                     : Component.translatable("com.colonist_thieves.gui.sightings.known", place.known())
                             .withStyle(ChatFormatting.DARK_GREEN));

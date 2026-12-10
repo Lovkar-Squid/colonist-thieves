@@ -393,6 +393,20 @@ public final class CaravanGate {
         check("4. a second clean job cannot take past half of what the caravan set out with",
                 caravanItems + items(more.take()) <= 80, caravanItems + " + " + items(more.take()));
 
+        // a pigeon on the board as a plain convoy (a job written before the board knew kinds) is still a bird on the road
+        final Target pigeonAsConvoy = Target.ofConvoy(level.dimension(), p.target().pos(), p.target().name(), pigeon.id,
+                oakford.getID());
+        final Interception.Result plainPigeon = Interception.intercept(level,
+                Heist.begin(new Job(pigeonAsConvoy, Work.ROB), post, now(), skill, 3, 0f), post, 3, ashgrove, 0, 0,
+                luck(Integer.MAX_VALUE));
+        check("4. a pigeon pinned as a plain convoy is still read and robbed as a bird",
+                pigeonAsConvoy.carrierKind() == Carrier.CONVOY && plainPigeon.outcome() == Outcome.CLEAN
+                        && plainPigeon.take().size() <= 1 && pigeonItems + items(plainPigeon.take()) <= 12
+                        && plainPigeon.there().vigilance() == ThievesConfig.pigeonWatch()
+                                + me.lovkar.thieves.target.Heat.of(level, p.target().key()),
+                plainPigeon.outcome().id() + ", " + plainPigeon.take().size() + " stack(s), watch "
+                        + plainPigeon.there().vigilance());
+
         // --- 8. the Hideout's own sightings and board: what it writes to the client, read back
         final RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
         hideout.getModuleMatching(SightingsModule.class, m -> true).serializeToView(wire);

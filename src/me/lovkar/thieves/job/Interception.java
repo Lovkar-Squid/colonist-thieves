@@ -63,13 +63,17 @@ public final class Interception {
         if (there == null || War.convoyEscort(level, target.convoy()) < 0) {
             return Result.empty();
         }
-        final Assessment reading = Assessment.of(level, target)
+        // what the war mod says it is now wins over what the board remembers: a job pinned under an
+        // older war mod (or an older save) is a plain convoy, and a bird must still be read as a bird
+        final Target live = there.kind() != Carrier.CONVOY && target.carrierKind() == Carrier.CONVOY
+                ? target.withCarrier(there.kind()) : target;
+        final Assessment reading = Assessment.of(level, live)
                 .softenedBy(Intel.known(level, target.key()), Intel.shaken(level, target.key()));
         final Outcome outcome = heist.roll(reading, random, learnedRoll);
         final List<ItemStack> take = new ArrayList<>();
         if (outcome.keepsLoot()) {
             take.addAll(War.robConvoy(level, target.convoy(),
-                    stacksFor(target.carrierKind(), outcome, heist.skill(), heist.hideoutLevel() + learnedLoot)));
+                    stacksFor(live.carrierKind(), outcome, heist.skill(), heist.hideoutLevel() + learnedLoot)));
         }
         return new Result(outcome, take, reading);
     }

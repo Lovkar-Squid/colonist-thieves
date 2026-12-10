@@ -72,6 +72,11 @@ public record Target(TargetKind kind, ResourceKey<Level> dimension, BlockPos pos
         return Carrier.byId(carrier);
     }
 
+    /** The same target, saying it is this carrier. */
+    public Target withCarrier(final Carrier what) {
+        return new Target(kind, dimension, pos, name, structure, colonyId, convoy, what.id());
+    }
+
     /** The same convoy somewhere else along its road. */
     public Target movedTo(final BlockPos now) {
         return new Target(kind, dimension, now, name, structure, colonyId, convoy, carrier);
