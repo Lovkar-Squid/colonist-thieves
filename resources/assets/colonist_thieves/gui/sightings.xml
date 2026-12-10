@@ -18,12 +18,13 @@
             disabled="minecolonies:textures/gui/builderhut/builder_button_medium_large_disabled.png"
             disabledsize="82 17"/>
 
-    <list id="places" size="168 195" pos="11 46"
+    <list id="places" size="168 186" pos="11 46"
           emptytext="$(com.colonist_thieves.gui.sightings.empty)" emptycolor="black">
-        <box size="100% 40" linewidth="0">
+        <box size="100% 44" linewidth="0">
             <!-- a list row is 8 narrower than the list (the scrollbar): everything ends by x 157.
                  The name takes the whole row - the Send button starts below it - and the two lines
-                 beside the button are 108 wide. The last line is the ally mark, or "scouted". -->
+                 beside the button are 108 wide. The last line is the ally mark, or "scouted"; a row is 44 high so that
+                 line has a clear gap above the next row's name. -->
             <text id="place" size="154 10" pos="3 1" color="black"/>
             <text id="where" size="108 10" pos="3 12" color="black" textscale="0.8"/>
             <text id="risk" size="108 10" pos="3 21" color="black" textscale="0.8"/>

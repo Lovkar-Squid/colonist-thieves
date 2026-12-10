@@ -9,22 +9,23 @@
 
     <text id="crewtitle" size="170 11" pos="11 28" color="black" textscale="0.9"
           label="$(com.colonist_thieves.gui.board.crew)"/>
-    <list id="crew" size="168 56" pos="11 39"
+    <list id="crew" size="168 64" pos="11 39"
           emptytext="$(com.colonist_thieves.gui.board.nocrew)" emptycolor="black">
-        <box size="100% 26" linewidth="0">
+        <box size="100% 32" linewidth="0">
             <text id="who" size="152 11" pos="3 1" color="black"/>
-            <text id="doing" size="152 12" pos="3 13" color="black" textscale="0.8"/>
+            <!-- what he is doing wraps onto a second line rather than shrinking -->
+            <text id="doing" size="152 16" pos="3 12" color="black" textscale="0.8" wrap="true"/>
         </box>
     </list>
 
-    <text id="marktitle" size="170 11" pos="11 100" color="black" textscale="0.9"
+    <text id="marktitle" size="170 11" pos="11 107" color="black" textscale="0.9"
           label="$(com.colonist_thieves.gui.board.marks)"/>
-    <list id="marks" size="168 132" pos="11 111"
+    <list id="marks" size="168 114" pos="11 118"
           emptytext="$(com.colonist_thieves.gui.board.nomarks)" emptycolor="black">
         <!-- a list row is 8 narrower than the list (the scrollbar): everything ends by x 157.
              The name takes the whole row, the Drop button starts below it, and an ally's mark
              has the last line, left of the button. -->
-        <box size="100% 34" linewidth="0">
+        <box size="100% 38" linewidth="0">
             <text id="place" size="154 10" pos="3 2" color="black"/>
             <text id="detail" size="110 10" pos="3 13" color="black" textscale="0.8"/>
             <text id="ally" size="110 10" pos="3 23" color="black" textscale="0.8"/>

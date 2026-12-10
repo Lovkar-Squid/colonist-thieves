@@ -63,12 +63,13 @@ public class BoardWindow extends AbstractModuleWindow<BoardModuleView> {
     private void fillCrew(final BoardModuleView.Crew thief, final Pane row) {
         final Text who = row.findPaneOfTypeByID("who", Text.class);
         if (who != null) {
-            who.setText(Component.literal(thief.name()));
+            Fit.line(who, Component.literal(thief.name()), 152, 1.0, 0.7);
         }
         final Text doing = row.findPaneOfTypeByID("doing", Text.class);
         if (doing != null) {
-            // "Out on a caravan from Oakford to Millbrook - back in 12 min" is longer than the line
-            Fit.line(doing, whatHeIsDoing(thief), 152, 0.8, 0.6);
+            // "Back in 12 min - out on a caravan from Oakford to Millbrook" is longer than a line:
+            // it wraps onto a second one at the normal size, and shrinks only past two lines
+            Fit.wrapped(doing, whatHeIsDoing(thief), 152, 2, 0.8, 0.6);
         }
     }
 
