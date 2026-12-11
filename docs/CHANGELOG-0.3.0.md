@@ -62,11 +62,12 @@ again when something on the board changed, and a convoy leaving or arriving chan
 now watches the road every second and sends the list again when something appears, goes, or changes
 hands, and every ten seconds while anything is on it so the distances keep up. Whatever the command
 lists, the window lists too.
+It really is every second now: the first version leaned on MineColonies' colony tick, which comes far less often, so a new row showed 17 to 20 seconds late; the server tick drives the watch instead, and a new row shows within about two seconds.
 
 **The log reads in one line style.** The night and its result used to be drawn at two sizes, and each
 row shrank on its own when its name was long, so a list mixed three. Every row now has the same small
 size for both lines; a long name wraps onto a second line (and is cut with dots only after that), the
-result sits right under it, and the pair is centred in the row.
+result sits right under it, and the pair is centred in the row. A one-line night no longer has its result drawn over it.
 
 **Nothing hides under the tab strip.** The tabs on the left of the Hideout's windows covered the first
 pixels of the paper, and cut the first letter off *On the books* and *Marks waiting*. Every pane of

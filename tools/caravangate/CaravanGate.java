@@ -394,10 +394,10 @@ public final class CaravanGate {
         // the window is built from what the hut last sent; a road that changed has to make it send again
         final SightingsModule watch = hideout.getModuleMatching(SightingsModule.class, m -> true);
         watch.clearDirty();
-        watch.onColonyTick(ashgrove);
+        watch.watch(ashgrove);
         final boolean sentForNew = watch.isDirty;
         watch.clearDirty();
-        watch.onColonyTick(ashgrove);
+        watch.watch(ashgrove);
         check("1. a thing that has come onto the road makes the Hideout send its list again, once and not every tick",
                 sentForNew && !watch.isDirty, sentForNew + " / " + watch.isDirty);
 

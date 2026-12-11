@@ -4,7 +4,6 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.modules.AbstractBuildingModule;
 import com.minecolonies.api.colony.buildings.modules.IPersistentModule;
-import com.minecolonies.api.colony.buildings.modules.ITickingModule;
 import me.lovkar.thieves.Thieves;
 import me.lovkar.thieves.assess.Assessment;
 import me.lovkar.thieves.compat.Kingdoms;
@@ -43,7 +42,7 @@ import java.util.List;
  * somewhere else every second - and never kept in the saved list, because by the next look it has
  * arrived.</p>
  */
-public class SightingsModule extends AbstractBuildingModule implements IPersistentModule, ITickingModule {
+public class SightingsModule extends AbstractBuildingModule implements IPersistentModule {
 
     private static final String TAG_SEEN = "seen";
     private static final String TAG_TARGET = "target";
@@ -61,7 +60,10 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
         }
     }
 
-    /** How often the road is looked at to see whether the window's list has gone out of date, in ticks. */
+    /**
+     * How often {@link SightingsWatch} calls {@link #watch}, in server ticks: the road is looked at once
+     * a second to see whether the window's list has gone out of date.
+     */
     public static final long WATCH_EVERY = 20L;
     /** How often the list is sent again while something is on the road, so its distances do not stand still. */
     public static final long REFRESH_EVERY = 200L;
@@ -70,13 +72,13 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
     private long lookedAt = Long.MIN_VALUE;
     // not saved: what the road looked like when the view was last sent, and when
     private int roadSeen;
-    private long watchedAt = Long.MIN_VALUE;
     private long sentAt = Long.MIN_VALUE;
 
     // ------------------------------------------------------------------ keeping the window true
 
     /**
-     * Send the list to the players again whenever the road has changed.
+     * Send the list to the players again whenever the road has changed. Called by {@link SightingsWatch}
+     * every {@link #WATCH_EVERY} server ticks.
      *
      * <p>MineColonies sends a building's view to its players when the building is marked dirty and
      * not otherwise, and a convoy leaving or arriving marks nothing: the window was built from the
@@ -84,17 +86,15 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
      * set out since was in {@code /thieves convoy} (read live) and not in the window. Now the road
      * is read every second, and the view is sent again when a thing on it appears, goes, or changes
      * hands, and every ten seconds while anything is on it so its distance keeps up.</p>
+     *
+     * <p>This is not a MineColonies colony tick: those come far less often than every tick (a new
+     * row took 17 to 20 seconds to show), so the server tick drives it instead.</p>
      */
-    @Override
-    public void onColonyTick(final @NotNull IColony colony) {
+    public void watch(final @NotNull IColony colony) {
         if (building == null || !(colony.getWorld() instanceof ServerLevel level)) {
             return;
         }
         final long now = level.getGameTime();
-        if (watchedAt != Long.MIN_VALUE && now - watchedAt < WATCH_EVERY && now >= watchedAt) {
-            return;
-        }
-        watchedAt = now;
         int signature = 0;
         boolean any = false;
         try {

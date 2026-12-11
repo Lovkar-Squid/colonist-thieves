@@ -124,6 +124,7 @@ public class Thieves {
         modEventBus.addListener(Thieves::registerPayloads);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, ThievesConfig.SPEC);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ThievesCommands::register);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(me.lovkar.thieves.colony.SightingsWatch::onServerTick);
         LOGGER.info("Colonist Thieves loaded - the Hideout is open");
     }
 
