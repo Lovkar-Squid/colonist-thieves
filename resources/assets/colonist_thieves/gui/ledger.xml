@@ -11,10 +11,12 @@
     <list id="nights" size="164 196" pos="14 41"
           emptytext="$(com.colonist_thieves.gui.ledger.empty)" emptycolor="black">
         <!-- one calm style: both lines at the same small size, the night wrapping onto a second
-             line rather than shrinking, the result under it; the window sets where they sit -->
+             line rather than shrinking, the result under it; the window sets where they sit, so both panes hang from their top (BlockUI would
+             centre a short text in the pane's height and draw one line over the line below) -->
         <box size="100% 28" linewidth="0">
-            <text id="place" size="150 16" pos="3 1" color="black" textscale="0.75" wrap="true"/>
-            <text id="result" size="150 9" pos="3 17" color="black" textscale="0.75"/>
+            <text id="place" size="150 16" pos="3 1" color="black" textscale="0.75" wrap="true"
+                  textalign="TOP_LEFT"/>
+            <text id="result" size="150 9" pos="3 17" color="black" textscale="0.75" textalign="TOP_LEFT"/>
         </box>
     </list>
 </window>

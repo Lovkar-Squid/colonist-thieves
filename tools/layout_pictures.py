@@ -151,11 +151,17 @@ class Canvas:
             cx += ADV.get(ch, 6) * scale
         return cx
 
-    def pane_text(self, x, y, w, h, scale, text, colour, wrap, owner):
-        """Draws what BlockUI would and records the ink's box (glyph rows are 7 high of the 8)."""
+    def pane_text(self, x, y, w, h, scale, text, colour, wrap, owner, align="TOP_LEFT"):
+        """Draws what BlockUI would and records the ink's box (glyph rows are 7 high of the 8).
+
+        A text pane's own default is MIDDLE_LEFT: the lines are centred in the pane's height, so a one-line
+        text in a taller pane sits in its middle, not at its top. Only a TOP_* align hangs them from the top.
+        """
         lines = split(text, int(w / scale))
         room = (int(h / scale) + 1) // 9 if wrap else 1
         lines = lines[:room]
+        if not align.startswith("TOP"):
+            y += (h - len(lines) * 9 * scale) / 2
         for i, l in enumerate(lines):
             self.text(x, y + i * 9 * scale, l, scale, colour)
             self.boxes.append(("ink", x, y + i * 9 * scale, x + width(l) * scale, y + i * 9 * scale + 8 * scale, owner))
@@ -243,7 +249,8 @@ def draw(layout, name, sample):
             t = sample_texts.get(ident) or lang(el.get("label"))
             if el.get("textalign") == "MIDDLE":
                 x += (tw - width(t) * scale) / 2
-            c.pane_text(x, y, tw, th, scale, t, "black", False, ident)
+            c.pane_text(x, y, tw, th, scale, t, "black", False, ident,
+                        "MIDDLE_LEFT" if el.get("textalign") == "MIDDLE" else "TOP_LEFT")
         elif el.tag == "button":
             bw, bh = (int(v) for v in el.get("size").split())
             c.boxes.append(("pane", x, y, x + bw, y + bh, ident))
@@ -284,7 +291,8 @@ def draw(layout, name, sample):
                             text, scale = fit_line(text, cw, scale, rule[1])
                         elif rule[0] == "wrap":
                             text, scale = fit_wrapped(text, cw, rule[1], scale, rule[2])
-                        if c.pane_text(x + cx, ry + cy, cw, ch, scale, text, colour, wrap, f"{ident}:{cid}#{i}"):
+                        if c.pane_text(x + cx, ry + cy, cw, ch, scale, text, colour, wrap, f"{ident}:{cid}#{i}",
+                                       cc.get("textalign", "MIDDLE_LEFT")):
                             problems.append(f"{name}: {cid} of row {i} loses words in its pane")
                     elif cc.tag == "button" and cid in row:
                         c.button(x + cx, ry + cy, cw, ch, cc.get("source"), row[cid], f"{ident}:{cid}#{i}")
