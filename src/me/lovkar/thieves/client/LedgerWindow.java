@@ -4,6 +4,7 @@ import com.ldtteam.blockui.Pane;
 import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.views.ScrollingList;
 import com.minecolonies.core.client.gui.AbstractModuleWindow;
+import me.lovkar.thieves.Counts;
 import me.lovkar.thieves.Thieves;
 import me.lovkar.thieves.colony.LedgerModuleView;
 import net.minecraft.ChatFormatting;
@@ -48,16 +49,11 @@ public class LedgerWindow extends AbstractModuleWindow<LedgerModuleView> {
         if (header == null) {
             return;
         }
-        int items = 0;
-        int caught = 0;
-        for (final LedgerModuleView.Row row : moduleView.rows()) {
-            items += row.items();
-            if ("caught".equals(row.outcome())) {
-                caught++;
-            }
-        }
-        header.setText(Component.translatable("com.colonist_thieves.gui.ledger.summary",
-                moduleView.rows().size(), items, caught));
+        // all time, as the hut keeps them: the twenty rows below are only the newest nights, and a
+        // header that summed them would go down every time an old night fell off the end
+        Fit.line(header, Component.translatable("com.colonist_thieves.gui.ledger.summary",
+                Counts.of("night", moduleView.nights()), Counts.of("item", moduleView.items()),
+                Counts.of("time", moduleView.caught())), 164, 0.8, 0.6);
     }
 
     private void fillRow(final LedgerModuleView.Row night, final Pane row) {
@@ -66,7 +62,7 @@ public class LedgerWindow extends AbstractModuleWindow<LedgerModuleView> {
             Fit.line(place, Component.translatable("com.colonist_thieves.gui.ledger.place",
                     night.day(), night.place().isEmpty()
                             ? Component.translatable("com.colonist_thieves.kind." + night.kind())
-                            : Component.literal(night.place())), 152, 1.0, 0.6);
+                            : Component.literal(night.place())), 150, 1.0, 0.6);
         }
         final Text result = row.findPaneOfTypeByID("result", Text.class);
         if (result != null) {
@@ -81,7 +77,7 @@ public class LedgerWindow extends AbstractModuleWindow<LedgerModuleView> {
                     ? Component.translatable("com.colonist_thieves.gui.ledger.result", outcome, night.items())
                     : Component.translatable("com.colonist_thieves.gui.ledger.result_work",
                             Component.translatable("com.colonist_thieves.work." + night.work()), outcome);
-            Fit.line(result, line.withStyle(colourOf(night.outcome())), 152, 0.8, 0.6);
+            Fit.line(result, line.withStyle(colourOf(night.outcome())), 150, 0.8, 0.6);
         }
     }
 

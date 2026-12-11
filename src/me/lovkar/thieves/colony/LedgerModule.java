@@ -20,6 +20,9 @@ public class LedgerModule extends AbstractBuildingModule implements IPersistentM
         final BuildingHideout hideout = building instanceof BuildingHideout h ? h : null;
         if (hideout == null) {
             buf.writeVarInt(0);
+            buf.writeVarLong(0L);
+            buf.writeVarLong(0L);
+            buf.writeVarLong(0L);
             return;
         }
         buf.writeVarInt(hideout.ledger().size());
@@ -32,5 +35,9 @@ public class LedgerModule extends AbstractBuildingModule implements IPersistentM
             buf.writeUtf(entry.work() == null ? "rob" : entry.work());
             buf.writeBoolean(entry.ally());
         }
+        // all time, not just the rows above: the header must not go down when an old night falls off
+        buf.writeVarLong(hideout.nightsAll());
+        buf.writeVarLong(hideout.itemsAll());
+        buf.writeVarLong(hideout.caughtAll());
     }
 }

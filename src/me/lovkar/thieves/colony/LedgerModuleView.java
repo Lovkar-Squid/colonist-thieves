@@ -21,6 +21,9 @@ public class LedgerModuleView extends AbstractBuildingModuleView {
     }
 
     private final List<Row> rows = new ArrayList<>();
+    private long nights;
+    private long items;
+    private long caught;
 
     @Override
     public void deserialize(final @NotNull RegistryFriendlyByteBuf buf) {
@@ -30,10 +33,28 @@ public class LedgerModuleView extends AbstractBuildingModuleView {
             rows.add(new Row(buf.readUtf(), buf.readUtf(), buf.readVarLong(),
                     buf.readUtf(), buf.readVarInt(), buf.readUtf(), buf.readBoolean()));
         }
+        nights = buf.readVarLong();
+        items = buf.readVarLong();
+        caught = buf.readVarLong();
     }
 
     public List<Row> rows() {
         return rows;
+    }
+
+    /** Every night the hut has written down, all time. */
+    public long nights() {
+        return nights;
+    }
+
+    /** Every item brought home, all time. */
+    public long items() {
+        return items;
+    }
+
+    /** Every night that ended with a thief caught, all time. */
+    public long caught() {
+        return caught;
     }
 
     @Override
