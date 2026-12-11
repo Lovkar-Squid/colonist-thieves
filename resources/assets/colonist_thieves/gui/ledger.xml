@@ -6,13 +6,13 @@
     <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="190 244"/>
     <text id="title" size="150 11" pos="20 13" color="black" textalign="MIDDLE"
           label="$(com.colonist_thieves.gui.ledger.title)"/>
-    <text id="summary" size="170 11" pos="10 27" color="black" textalign="MIDDLE" textscale="0.8"/>
+    <text id="summary" size="164 11" pos="14 27" color="black" textalign="MIDDLE" textscale="0.8"/>
 
-    <list id="nights" size="168 195" pos="11 41"
+    <list id="nights" size="164 195" pos="14 41"
           emptytext="$(com.colonist_thieves.gui.ledger.empty)" emptycolor="black">
         <box size="100% 26" linewidth="0">
-            <text id="place" size="152 11" pos="3 1" color="black"/>
-            <text id="result" size="152 12" pos="3 13" color="black" textscale="0.8"/>
+            <text id="place" size="150 11" pos="3 1" color="black"/>
+            <text id="result" size="150 12" pos="3 13" color="black" textscale="0.8"/>
         </box>
     </list>
 </window>

@@ -266,7 +266,7 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
                 job.setHeist(null);
                 job.setBlocked(true);
                 job.setStatusLine("cannot reach the Hideout");
-                Thieves.LOGGER.warn("[thief] {} could not reach the Hideout in {} tick(s) - job put back",
+                Thieves.LOGGER.warn("[thief] {} could not reach the Hideout in {} ticks - job put back",
                         name(), WALK_ATTEMPTS * TICK_DELAY);
                 walkAttempts = 0;
                 return AIWorkerState.IDLE;
@@ -329,20 +329,31 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
      * the roll, and only if he kept his loot - the taking. The outcome is kept on the job, so a
      * save in the second half of the trip does not roll it again, and he walks home with it.</p>
      */
-    private IAIState onTheRoad(final Heist heist) {
+    private IAIState onTheRoad(Heist heist) {
         final long now = world.getGameTime();
         if (job.getOutcome() == null) {
             if (!heist.there(now)) {
                 return getState();
+            }
+            // a job pinned under an older war mod or save is a plain convoy on the board; what is
+            // actually on the road is learned here, while it still is, so the log and the news name it right
+            if (heist.target().carrierKind() == me.lovkar.thieves.target.Carrier.CONVOY) {
+                final me.lovkar.thieves.target.Carrier real = me.lovkar.thieves.target.Carrier
+                        .byId(War.travellerKind(world, heist.target().convoy()));
+                if (real != me.lovkar.thieves.target.Carrier.CONVOY) {
+                    heist = heist.withTarget(heist.target().withCarrier(real));
+                    job.setHeist(heist);
+                }
             }
             final ThievesResearch.Bonuses learned = ThievesResearch.Bonuses.of(colony());
             final Interception.Result met = Interception.intercept(world, heist, building.getPosition(),
                     building.getBuildingLevel(), colony(), learned.roll(), learned.loot(), worker.getRandom());
             job.setOutcome(met.outcome());
             job.addTake(met.take());
-            Thieves.LOGGER.info("[thief] {} reaches the road for {} - {} - {} stack(s) - {}", name(),
+            Thieves.LOGGER.info("[thief] {} reaches the road for {} - {} - {} - {}", name(),
                     heist.target().name(), met.outcome() == Outcome.EMPTY ? "the road was empty"
-                            : met.outcome().id(), met.take().size(), met.there().line());
+                            : met.outcome().id(), me.lovkar.thieves.Counts.plain("stack", met.take().size()),
+                    met.there().line());
         }
         return heist.due(now) ? AIWorkerState.NETHER_RETURN : getState();
     }
@@ -453,9 +464,11 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
                 };
                 final int full = outcome == Outcome.CAUGHT ? base * 2 : base;
                 final int cost = Math.max(1, Math.round(full * (1f - learned.standingCut())));
-                // a convoy's target carries the colony that sent it, which is who minds
+                // a convoy's target carries the colony that sent it, which is who minds; the reason says
+                // what was robbed (convoy, caravan, pigeon, eagle) so the war mod can word its news -
+                // an older one prints the word as it is
                 War.offend(mine, target.colonyId(), cost,
-                        target.kind() == TargetKind.CONVOY ? "convoy" : "theft");
+                        target.kind() == TargetKind.CONVOY ? target.carrierKind().id() : "theft");
                 tellTheVictim(target, outcome, mine);
             }
         }

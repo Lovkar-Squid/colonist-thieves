@@ -7,7 +7,13 @@ of client/Fit.java (shrink, then cut with dots; wrap in two lines) are repeated 
 
 Needs PIL and THIEVES_LIBS (the client jars, as check-all.sh sets it).
 Run:  python tools/layout_pictures.py      writes docs/screenshots/2026-12-10-*-layout.png
-Fails (exit 1) if a pane reaches past the paper or the list it sits in, or two text lines in a row touch.
+Fails (exit 1) if a pane reaches past the paper or the list it sits in, if any pane (or its ink) starts under the
+tab strip, or two text lines in a row touch.
+
+The tab strip: in the game the window's tabs hang over the left of the paper. Measured on in-game shots of the
+Hideout's windows (1920x1080, GUI scale 4, the window's x 0 at pixel 580): the strip's last light edge is at pixel
+628, which is x 12 of the 190-wide layout. The paper itself is painted from x 10, so the free paper is 12 to 180;
+TABS_RIGHT keeps half a pixel of margin on that measurement, and the windows start their content at x 14.
 """
 import glob, io, json, os, pathlib, sys, xml.etree.ElementTree as ET, zipfile
 from PIL import Image
@@ -18,6 +24,7 @@ LANG = json.loads((ROOT / "resources/assets/colonist_thieves/lang/en_us.json").r
 LIBS = os.environ.get("THIEVES_LIBS", os.environ.get("WAR_LIBS", "D:/Claude/addon-rig-caw040/warlibs"))
 OUT = ROOT / "docs/screenshots"
 ZOOM = 4
+TABS_RIGHT = 12.5      # window x up to which the tab strip covers the paper in game (see the docstring)
 COL = {"black": (0, 0, 0), "dark_gray": (85, 85, 85), "dark_red": (170, 0, 0), "dark_aqua": (0, 170, 170),
        "dark_green": (0, 170, 0), "gold": (255, 170, 0)}
 JARS = [zipfile.ZipFile(j) for j in sorted(glob.glob(os.path.join(LIBS, "*.jar")))]
@@ -193,6 +200,9 @@ problems = []
 def verify(name, c, lists):
     x0, x1, y0, y1 = PAPER
     for kind, ax, ay, bx, by, owner in c.boxes:
+        if kind in ("pane", "ink", "button", "list") and ax < TABS_RIGHT:
+            problems.append(f"{name}: {owner} starts at x {ax:.1f}, under the tab strip (free paper starts at x {TABS_RIGHT})")
+    for kind, ax, ay, bx, by, owner in c.boxes:
         if kind in ("ink", "button") and (ax < x0 - 0.5 or bx > x1 + 0.5 or by > y1 + 0.5):
             problems.append(f"{name}: {owner} reaches past the paper ({ax:.0f},{ay:.0f},{bx:.0f},{by:.0f}; paper x {x0:.0f}-{x1:.0f}, bottom {y1:.0f})")
     for owner, lx0, ly0, lx1, ly1 in lists:
@@ -228,6 +238,7 @@ def draw(layout, name, sample):
             c.image(x, y, *(int(v) for v in el.get("size").split()), el.get("source"))
         elif el.tag == "text":
             tw, th = (int(v) for v in el.get("size").split())
+            c.boxes.append(("pane", x, y, x + tw, y + th, ident))
             scale = float(el.get("textscale", "1"))
             t = sample_texts.get(ident) or lang(el.get("label"))
             if el.get("textalign") == "MIDDLE":
@@ -235,6 +246,7 @@ def draw(layout, name, sample):
             c.pane_text(x, y, tw, th, scale, t, "black", False, ident)
         elif el.tag == "button":
             bw, bh = (int(v) for v in el.get("size").split())
+            c.boxes.append(("pane", x, y, x + bw, y + bh, ident))
             c.button(x, y, bw, bh, el.get("source"), sample_texts.get(ident) or lang(el.get("label")), ident)
         elif el.tag == "list":
             lw, lh = (int(v) for v in el.get("size").split())
@@ -242,6 +254,7 @@ def draw(layout, name, sample):
             rh = int(box.get("size").split()[1])
             c.outline(x, y, lw, lh)
             lists.append((ident, x, y, x + lw, y + lh))
+            c.boxes.append(("list", x, y, x + lw, y + lh, ident))
             for i, row in enumerate(sample["lists"][ident]):
                 ry = y + i * rh
                 if ry + rh > y + lh + 0.5:
@@ -250,6 +263,7 @@ def draw(layout, name, sample):
                     cid = cc.get("id")
                     cx, cy = (int(v) for v in cc.get("pos").split())
                     cw, ch = (int(v) for v in cc.get("size").split())
+                    c.boxes.append(("pane", x + cx, ry + cy, x + cx + cw, ry + cy + ch, f"{ident}:{cid}#{i}"))
                     if cc.tag == "text" and cid in row:
                         text, colour, rule = row[cid]
                         scale = float(cc.get("textscale", "1"))
@@ -294,6 +308,10 @@ def crew(name, doing, colour="dark_aqua"):
     return {"who": L(name, "black", ("line", 0.7)), "doing": L(doing, colour, ("wrap", 2, 0.6))}
 
 
+def cnt(noun, n):
+    return tr("count." + noun + (".one" if n == 1 else ".many"), n)
+
+
 def out(kind_or_where, mins):
     return tr("gui.board.out", kind_or_where, tr("gui.board.minutes", mins))
 
@@ -331,10 +349,10 @@ def main():
             board_mark("a convoy from Brightwater to Stonehollow", "rob - convoy, heat 61", "dark_red"),
         ]}})
     ledger = lambda place, result, colour: {"place": L(place, "black", ("line", 0.6)), "result": L(result, colour, ("line", 0.6))}
-    draw("ledger.xml", "ledger-window", {"texts": {"summary": tr("gui.ledger.summary", 7, 23, 2)}, "lists": {"nights": [
-        ledger("Day 12 - a caravan from Oakford to Millbrook", "rob - robbed, 5 item(s)", "dark_green"),
+    draw("ledger.xml", "ledger-window", {"texts": {"summary": tr("gui.ledger.summary", cnt("night", 7), cnt("item", 23), cnt("time", 2))}, "lists": {"nights": [
+        ledger("Day 12 - a caravan from Oakford to Millbrook", "rob - robbed, " + cnt("item", 5), "dark_green"),
         ledger("Day 11 - Raider camp", "caught", "dark_red"),
-        ledger("Day 9 - a caravan from Farrow to Oakford", "robbed, 3 item(s) - your ally's", "dark_green"),
+        ledger("Day 9 - a caravan from Farrow to Oakford", tr("gui.ledger.result_ally", "robbed", cnt("item", 3)), "dark_green"),
         ledger("Day 8 - village", "rob - nothing", "dark_gray"),
     ]}})
     if problems:

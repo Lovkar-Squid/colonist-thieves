@@ -10,6 +10,7 @@ import me.lovkar.thieves.colony.SightingsModuleView;
 import me.lovkar.thieves.network.LookAroundMessage;
 import me.lovkar.thieves.network.SendThereMessage;
 import me.lovkar.thieves.target.Carrier;
+import me.lovkar.thieves.target.Compass;
 import me.lovkar.thieves.target.Work;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -47,8 +48,8 @@ public class SightingsWindow extends AbstractModuleWindow<SightingsModuleView> {
             ResourceLocation.fromNamespaceAndPath(Thieves.MODID, "gui/sightings.xml");
 
     /** The widths the layout file gives the row's lines: the whole row, and what the Send button leaves (with a gap of its own). */
-    private static final int NAME_WIDTH = 154;
-    private static final int SIDE_WIDTH = 108;
+    private static final int NAME_WIDTH = 150;
+    private static final int SIDE_WIDTH = 104;
 
     private final List<SightingsModuleView.Place> shown = new ArrayList<>();
 
@@ -141,8 +142,8 @@ public class SightingsWindow extends AbstractModuleWindow<SightingsModuleView> {
         final Text where = row.findPaneOfTypeByID("where", Text.class);
         if (where != null) {
             final BlockPos here = buildingView.getID();
-            final int metres = (int) Math.round(Math.sqrt(place.pos().distSqr(here)));
-            final String bearing = bearing(here, place.pos());
+            final int metres = Compass.metres(here, place.pos());
+            final String bearing = Compass.bearing(here, place.pos());
             // what it is is the first word: the kind of place, or what is on the road. A convoy and a
             // caravan say how many ride with them; a bird has nobody to count
             final MutableComponent line;
@@ -219,17 +220,5 @@ public class SightingsWindow extends AbstractModuleWindow<SightingsModuleView> {
         return Component.translatable("com.colonist_thieves.gui.sightings.risk",
                         place.strength(), place.heat())
                 .withStyle(place.heat() >= 40 ? ChatFormatting.DARK_RED : ChatFormatting.DARK_GRAY);
-    }
-
-    /** Eight points is as much as anybody reads off a line of text. */
-    private static String bearing(final BlockPos from, final BlockPos to) {
-        final int dx = to.getX() - from.getX();
-        final int dz = to.getZ() - from.getZ();
-        if (dx == 0 && dz == 0) {
-            return "";
-        }
-        final double angle = Math.toDegrees(Math.atan2(dx, -dz));
-        final String[] points = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
-        return points[(int) Math.round(((angle % 360) + 360) % 360 / 45.0) % 8];
     }
 }

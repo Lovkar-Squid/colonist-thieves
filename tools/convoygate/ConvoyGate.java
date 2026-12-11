@@ -457,6 +457,11 @@ public final class ConvoyGate {
         hideout.takeJob(any -> true);
         check("/thieves convoy <id> pins it the same way", typed != null && typed.work() == Work.ROB
                 && NAME.equals(typed.target().name()), typed == null ? "nothing" : typed.target().name());
+        server.getCommands().performPrefixedCommand(op, "thieves convoy #" + id);
+        final Job hashed = boardJob(id);
+        hideout.takeJob(any -> true);
+        check("/thieves convoy #<id> takes a War Room convoy's plain number with a hash too", hashed != null,
+                hashed == null ? "nothing" : hashed.target().name());
 
         // --- and arrived
         c.departed = now - trip;

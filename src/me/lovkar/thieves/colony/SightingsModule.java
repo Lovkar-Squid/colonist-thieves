@@ -91,8 +91,8 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
             seen.add(new Sighting(sighting.target(), strengthOf(level, sighting.target())));
         }
         markDirty();
-        Thieves.LOGGER.info("[hideout] looked around from {} and found {} place(s)",
-                from.toShortString(), seen.size());
+        Thieves.LOGGER.info("[hideout] looked around from {} and found {}",
+                from.toShortString(), me.lovkar.thieves.Counts.plain("place", seen.size()));
         return true;
     }
 

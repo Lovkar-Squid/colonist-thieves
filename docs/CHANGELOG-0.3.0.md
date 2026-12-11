@@ -22,7 +22,7 @@ says it plainly: *is your ally's. It is on the board, but a thief who is seen ro
 alliance, and the alliance ends on the spot. Drop it from the board to call him off.* That is the
 war mod's rule and not ours: a thief who gets away clean costs nothing, as ever; a thief who is
 seen or caught is a betrayal, the alliance is over at once, and every colony that saw it thinks
-less of yours. The log keeps the mark: *was caught, 0 item(s) - your ally's*. A server that does
+less of yours. The log keeps the mark: *was caught, 0 items - your ally's*. A server that does
 not want its players tempted can set `offerAlliesCaravans = false`, and an ally's convoys, caravans
 and birds are never offered at all.
 
@@ -30,8 +30,25 @@ and birds are never offered at all.
 colonies long is drawn smaller, down to a size that can still be read, and cut short with dots
 after that; the board, the log and the list all do it.
 
-**`/thieves convoy` says what it lists.** Each row now carries what it is and whether it is an
-ally's: `a caravan from Oakford to Millbrook - caravan, 140 blocks, 2 guard(s), 3 stack(s)`.
+**`/thieves convoy` says what it lists, and in words a person can type.** Each row is read the way
+the Somewhere to rob window reads it: `c10  a caravan from Oakford to Millbrook - 2 guards, 107m NE,
+3 stacks`, and an ally's ends with *your ally: if he is seen, it is betrayal*. A caravan or a bird is
+shown by a short id, `c10`, instead of a thirteen-digit number, and every command that takes an id
+takes `c10`, `C10`, `#c10`, a War Room convoy's plain number, and the old long number. Tab completion
+offers the ones on the road.
+
+**The log's header no longer goes down.** *20 nights, 601 items, caught 3 times* counts everything
+the Hideout has ever written down, not just the twenty nights still listed, so a good haul can only
+raise it. An old save starts the totals from the nights it has. Counts read as English now: *1 night,
+1 item*, never *night(s)*, in the windows, the chat and the log.
+
+**The war mod hears what was robbed.** When a thief is seen robbing an ally, the reason sent to
+Colonies at War says *caravan*, *pigeon* or *eagle* (or *convoy*) instead of always *convoy*; 0.4.0
+words its news from it, and an older war mod prints the word as it is.
+
+**Nothing hides under the tab strip.** The tabs on the left of the Hideout's windows covered the first
+pixels of the paper, and cut the first letter off *On the books* and *Marks waiting*. Every pane of
+the board, the log and the list now starts clear of the strip, and still ends inside the paper.
 
 **Old saves and old war mods are fine.** A job on the board from 0.2.1 has no kind of its own and
 reads as a convoy, which is what it was; a log from 0.2.1 has no allies in it. With Colonies at War

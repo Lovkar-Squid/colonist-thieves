@@ -5,6 +5,9 @@ import com.minecolonies.api.colony.IColonyManager;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import me.lovkar.thieves.assess.Assessment;
 import me.lovkar.thieves.assess.Walls;
+import me.lovkar.thieves.target.Compass;
+import me.lovkar.thieves.target.ConvoyIds;
+import me.lovkar.thieves.target.Convoys;
 import me.lovkar.thieves.target.Heat;
 import me.lovkar.thieves.target.Target;
 import me.lovkar.thieves.target.Targets;
@@ -85,9 +88,16 @@ public final class ThievesCommands {
                                                                         .getString(ctx, "kind"))))))))
                 .then(Commands.literal("convoy")
                         .executes(ctx -> convoys(ctx.getSource()))
-                        .then(Commands.argument("id", com.mojang.brigadier.arguments.LongArgumentType.longArg(1L))
+                        // greedy, because "#c10" is not a word to Brigadier: '#' is not allowed in one
+                        .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .suggests((ctx, builder) -> {
+                                    for (final String id : roadIds(ctx.getSource())) {
+                                        builder.suggest(id);
+                                    }
+                                    return builder.buildFuture();
+                                })
                                 .executes(ctx -> convoy(ctx.getSource(),
-                                        com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "id")))))
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id")))))
                 .then(Commands.literal("intel")
                         .executes(ctx -> intel(ctx.getSource())))
                 .then(Commands.literal("log")
@@ -181,76 +191,116 @@ public final class ThievesCommands {
         hideout.pin(new me.lovkar.thieves.target.Job(target, work));
         final Target pinned = target;
         final int onBoard = hideout.board().size();
-        source.sendSuccess(() -> Component.literal("pinned to the board: " + work.id() + " "
-                + pinned.name() + " (" + pinned.kind().id() + ")  the board now holds "
-                + onBoard + " job(s)"), false);
+        source.sendSuccess(() -> Component.translatable("com.colonist_thieves.cmd.pinned",
+                Component.translatable(work.nameKey()), Component.literal(pinned.name()),
+                Component.translatable("com.colonist_thieves.kind." + pinned.kind().id()),
+                Counts.of("job", onBoard)), false);
         return 1;
     }
 
     /**
-     * The convoys this colony's Hideout can see on the road, with the ids {@code /thieves convoy}
-     * takes - nearest first, as the hut's list would show them.
+     * The ids {@code /thieves convoy} would take right now, in the short form, for tab completion.
+     */
+    private static java.util.List<String> roadIds(final net.minecraft.commands.CommandSourceStack source) {
+        final java.util.List<String> ids = new java.util.ArrayList<>();
+        try {
+            final me.lovkar.thieves.colony.BuildingHideout hideout = hideoutAt(source);
+            if (hideout == null || !me.lovkar.thieves.compat.War.convoys()) {
+                return ids;
+            }
+            for (final Convoys.Seen seen : Convoys.offered(
+                    source.getLevel(), hideout.getPosition(), hideout.getBuildingLevel(), hideout.getColony())) {
+                ids.add(ConvoyIds.show(seen.target().convoy()));
+            }
+        } catch (final Throwable ignored) {
+            // a suggestion that cannot be worked out is simply not made
+        }
+        return ids;
+    }
+
+    /**
+     * The convoys, caravans and birds this colony's Hideout can see on the road, with the ids
+     * {@code /thieves convoy} takes - nearest first, as the hut's list would show them.
+     *
+     * <p>One row reads like the Sightings window does: {@code c10  a caravan from Oakford to
+     * Millbrook - 2 guards, 107m NE, 3 stacks}; a bird has nobody riding with it, so it has no guards
+     * to count; an ally's ends with the warning.</p>
      */
     private static int convoys(final net.minecraft.commands.CommandSourceStack source) {
         final me.lovkar.thieves.colony.BuildingHideout hideout = hideoutAt(source);
         if (hideout == null) {
-            source.sendFailure(Component.literal("stand in a colony that has a Hideout"));
+            source.sendFailure(Component.translatable("com.colonist_thieves.cmd.no_hideout"));
             return 0;
         }
         if (!me.lovkar.thieves.compat.War.convoys()) {
-            source.sendFailure(Component.literal("no convoys: Colonies at War 0.3.0 or newer is not installed"));
+            source.sendFailure(Component.translatable("com.colonist_thieves.cmd.no_war"));
             return 0;
         }
         final ServerLevel level = source.getLevel();
-        final java.util.List<me.lovkar.thieves.target.Convoys.Seen> road = new java.util.ArrayList<>(
-                me.lovkar.thieves.target.Convoys.offered(level, hideout.getPosition(),
-                        hideout.getBuildingLevel(), hideout.getColony()));
+        final java.util.List<Convoys.Seen> road = new java.util.ArrayList<>(
+                Convoys.offered(level, hideout.getPosition(), hideout.getBuildingLevel(), hideout.getColony()));
         final BlockPos home = hideout.getPosition();
         road.sort(java.util.Comparator.comparingDouble(seen -> seen.target().pos().distSqr(home)));
-        final int range = me.lovkar.thieves.target.Convoys.range(hideout.getBuildingLevel());
+        final Component range = Counts.of("block", Convoys.range(hideout.getBuildingLevel()));
         if (road.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("nothing on the road within " + range + " blocks"), false);
+            source.sendSuccess(() -> Component.translatable("com.colonist_thieves.cmd.road.empty", range), false);
             return 0;
         }
-        final StringBuilder out = new StringBuilder("on the road within " + range + " blocks:");
-        for (final me.lovkar.thieves.target.Convoys.Seen seen : road) {
-            // "<id>  a caravan from Oakford to Millbrook - caravan, 140 blocks, 2 guard(s), 3 stack(s)"
-            // and, for an ally's, a last word that says what being seen costs
-            out.append("\n  ").append(seen.target().convoy()).append("  ").append(seen.target().name())
-                    .append(" - ").append(seen.kind().id()).append(", ")
-                    .append(Math.round(Math.sqrt(seen.target().pos().distSqr(home))))
-                    .append(" blocks, ")
-                    .append(seen.kind().bird() ? "no guard" : seen.escort() + " guard(s)").append(", ")
-                    .append(seen.stacks()).append(" stack(s)")
-                    .append(seen.ally() ? " - YOUR ALLY: if he is seen, it is betrayal" : "");
+        final net.minecraft.network.chat.MutableComponent out =
+                Component.translatable("com.colonist_thieves.cmd.road.head", range);
+        for (final Convoys.Seen seen : road) {
+            final String id = ConvoyIds.show(seen.target().convoy());
+            final Component name = Component.literal(seen.target().name());
+            final int metres = Compass.metres(home, seen.target().pos());
+            final String bearing = Compass.bearing(home, seen.target().pos());
+            final Component stacks = Counts.of("stack", seen.stacks());
+            out.append(Component.literal("\n  ")).append(seen.kind().bird()
+                    ? Component.translatable("com.colonist_thieves.cmd.road.row_bird", id, name, metres, bearing, stacks)
+                    : Component.translatable("com.colonist_thieves.cmd.road.row", id, name,
+                            guards(seen.escort()), metres, bearing, stacks));
+            if (seen.ally()) {
+                out.append(Component.translatable("com.colonist_thieves.cmd.road.ally"));
+            }
         }
-        source.sendSuccess(() -> Component.literal(out.toString()), false);
+        source.sendSuccess(() -> out, false);
         return road.size();
+    }
+
+    /** "no guards", "1 guard", "4 guards" - as the Sightings window says it. */
+    private static net.minecraft.network.chat.MutableComponent guards(final int n) {
+        return n <= 0
+                ? Component.translatable("com.colonist_thieves.gui.sightings.guards.none")
+                : Counts.of("guard", n);
     }
 
     /**
      * Send this colony's thief at a convoy by its id - the same path as the Send button on the
-     * hut's list, for an operator and for the rig.
+     * hut's list, for an operator and for the rig. The id is whatever the list shows - {@code c10} -
+     * or what older versions took: a plain number, or the long one.
      */
-    private static int convoy(final net.minecraft.commands.CommandSourceStack source, final long id) {
+    private static int convoy(final net.minecraft.commands.CommandSourceStack source, final String typed) {
         final me.lovkar.thieves.colony.BuildingHideout hideout = hideoutAt(source);
         if (hideout == null) {
-            source.sendFailure(Component.literal("stand in a colony that has a Hideout"));
+            source.sendFailure(Component.translatable("com.colonist_thieves.cmd.no_hideout"));
+            return 0;
+        }
+        final long id = ConvoyIds.parse(typed);
+        if (id == 0L) {
+            source.sendFailure(Component.translatable("com.colonist_thieves.cmd.road.bad_id", typed.trim()));
             return 0;
         }
         final me.lovkar.thieves.network.SendThereMessage.Sent sent = me.lovkar.thieves.network.SendThereMessage
                 .send(source.getLevel(), hideout, hideout.getPosition(), id,
                         me.lovkar.thieves.target.Work.ROB.id());
         if (!sent.pinned()) {
-            source.sendFailure(Component.literal("convoy " + id + " is not on the road within reach of this"
-                    + " Hideout, is this colony's own, is hidden by the config (birds, an ally's), or is already"
-                    + " on the board"));
+            source.sendFailure(Component.translatable("com.colonist_thieves.cmd.road.not_sent",
+                    ConvoyIds.show(id)));
             return 0;
         }
         final int onBoard = hideout.board().size();
-        source.sendSuccess(() -> Component.literal("pinned to the board: rob "
-                + hideout.board().get(onBoard - 1).target().name() + " (convoy " + id
-                + ")  the board now holds " + onBoard + " job(s)"), false);
+        source.sendSuccess(() -> Component.translatable("com.colonist_thieves.cmd.road.pinned",
+                Component.literal(hideout.board().get(onBoard - 1).target().name()), ConvoyIds.show(id),
+                Counts.of("job", onBoard)), false);
         return 1;
     }
 
@@ -340,8 +390,8 @@ public final class ThievesCommands {
             return 0;
         }
         final int count = changed;
-        source.sendSuccess(() -> Component.literal("standing orders now '" + mode.toLowerCase(java.util.Locale.ROOT)
-                + "' at " + count + " Hideout(s)"), false);
+        source.sendSuccess(() -> Component.translatable("com.colonist_thieves.cmd.caution",
+                mode.toLowerCase(java.util.Locale.ROOT), Counts.of("hideout", count)), false);
         return count;
     }
 
@@ -361,8 +411,10 @@ public final class ThievesCommands {
         for (final me.lovkar.thieves.colony.BuildingHideout.Entry e : past) {
             out.append("\n  ").append(e.line());
         }
-        out.append("\n  on the board now: ").append(hideout.board().size()).append(" job(s)");
-        source.sendSuccess(() -> Component.literal(out.toString()), false);
+        final net.minecraft.network.chat.MutableComponent text = Component.literal(out.toString());
+        text.append(Component.literal("\n  ")).append(Component.translatable("com.colonist_thieves.cmd.board_now",
+                Counts.of("job", hideout.board().size())));
+        source.sendSuccess(() -> text, false);
         return past.size();
     }
 

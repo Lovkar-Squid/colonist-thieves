@@ -63,13 +63,13 @@ public class BoardWindow extends AbstractModuleWindow<BoardModuleView> {
     private void fillCrew(final BoardModuleView.Crew thief, final Pane row) {
         final Text who = row.findPaneOfTypeByID("who", Text.class);
         if (who != null) {
-            Fit.line(who, Component.literal(thief.name()), 152, 1.0, 0.7);
+            Fit.line(who, Component.literal(thief.name()), 150, 1.0, 0.7);
         }
         final Text doing = row.findPaneOfTypeByID("doing", Text.class);
         if (doing != null) {
             // "Back in 12 min - out on a caravan from Oakford to Millbrook" is longer than a line:
             // it wraps onto a second one at the normal size, and shrinks only past two lines
-            Fit.wrapped(doing, whatHeIsDoing(thief), 152, 2, 0.8, 0.6);
+            Fit.wrapped(doing, whatHeIsDoing(thief), 150, 2, 0.8, 0.6);
         }
     }
 
@@ -108,7 +108,7 @@ public class BoardWindow extends AbstractModuleWindow<BoardModuleView> {
             // the name of a caravan or a bird is two colonies' names long: it gets the whole row
             Fit.line(place, mark.name().isEmpty()
                     ? Component.translatable("com.colonist_thieves.kind." + mark.kind())
-                    : Component.literal(mark.name()), 154, 1.0, 0.6);
+                    : Component.literal(mark.name()), 150, 1.0, 0.6);
         }
         final Text detail = row.findPaneOfTypeByID("detail", Text.class);
         if (detail != null) {
@@ -122,13 +122,13 @@ public class BoardWindow extends AbstractModuleWindow<BoardModuleView> {
                     : Component.translatable("com.colonist_thieves.gui.board.mark_road",
                             Component.translatable("com.colonist_thieves.work." + mark.work()),
                             Component.translatable("com.colonist_thieves.carrier." + mark.carrier()), mark.heat());
-            Fit.line(detail, line.withStyle(heatColour(mark.heat())), 110, 0.8, 0.6);
+            Fit.line(detail, line.withStyle(heatColour(mark.heat())), 106, 0.8, 0.6);
         }
         final Text ally = row.findPaneOfTypeByID("ally", Text.class);
         if (ally != null) {
             if (mark.ally()) {
                 Fit.line(ally, Component.translatable("com.colonist_thieves.gui.ally")
-                        .withStyle(ChatFormatting.DARK_RED), 110, 0.8, 0.6);
+                        .withStyle(ChatFormatting.DARK_RED), 106, 0.8, 0.6);
             } else {
                 ally.setText(Component.empty());
             }

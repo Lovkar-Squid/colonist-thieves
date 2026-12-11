@@ -36,6 +36,10 @@ public class BuildingHideout extends AbstractBuilding {
     private static final String TAG_BOARD = "board";
     private static final String TAG_LEDGER = "ledger";
     private static final String TAG_LAST_JOB = "lastjob";
+    /** All-time totals, kept apart from the twenty rows: a row falling off the end must not lower them. */
+    private static final String TAG_NIGHTS_ALL = "nightsAll";
+    private static final String TAG_ITEMS_ALL = "itemsAll";
+    private static final String TAG_CAUGHT_ALL = "caughtAll";
 
     /** How many past jobs the hut remembers. Enough to see a pattern, not enough to become a novel. */
     private static final int LEDGER_LENGTH = 20;
@@ -91,6 +95,11 @@ public class BuildingHideout extends AbstractBuilding {
                     me.lovkar.thieves.target.Work.ROB.id(), false);
         }
 
+        /** True if this night ended with the thief caught. */
+        public boolean caught() {
+            return "caught".equals(outcome);
+        }
+
         CompoundTag save() {
             final CompoundTag tag = new CompoundTag();
             tag.putString("place", place);
@@ -113,16 +122,19 @@ public class BuildingHideout extends AbstractBuilding {
                     tag.getBoolean("ally"));
         }
 
-        /** One line for the log: "day 14  Village Forest (village)  rob  clean  13 item(s)". */
+        /** One line for the log: "day 14  Village Forest (village)  rob  clean  13 items". */
         public String line() {
             return "day " + day + "  " + place + " (" + kind + ")  " + work + "  " + outcome
-                    + "  " + items + " item(s)" + (ally ? "  (your ally's)" : "");
+                    + "  " + items + (items == 1 ? " item" : " items") + (ally ? "  (your ally's)" : "");
         }
     }
 
     private final List<Job> board = new ArrayList<>();
     private final List<Entry> ledger = new ArrayList<>();
     private long lastJobAt = Long.MIN_VALUE;
+    private long nightsAll;
+    private long itemsAll;
+    private long caughtAll;
 
     public BuildingHideout(final IColony colony, final BlockPos pos) {
         super(colony, pos);
@@ -192,11 +204,31 @@ public class BuildingHideout extends AbstractBuilding {
 
     /** Write one night into the log. */
     public void record(final Entry entry) {
+        nightsAll++;
+        itemsAll += Math.max(0, entry.items());
+        if (entry.caught()) {
+            caughtAll++;
+        }
         ledger.add(0, entry);
         while (ledger.size() > LEDGER_LENGTH) {
             ledger.remove(ledger.size() - 1);
         }
         markDirty();
+    }
+
+    /** Every night the hut has ever written down, not only the ones still in the log. */
+    public long nightsAll() {
+        return nightsAll;
+    }
+
+    /** Every item ever brought home. */
+    public long itemsAll() {
+        return itemsAll;
+    }
+
+    /** Every night that ended with the thief caught. */
+    public long caughtAll() {
+        return caughtAll;
     }
 
     /** Remember that somebody went out, for the rest between self-chosen jobs. */
@@ -248,6 +280,19 @@ public class BuildingHideout extends AbstractBuilding {
         for (int i = 0; i < past.size(); i++) {
             ledger.add(Entry.load(past.getCompound(i)));
         }
+        // a save from before the totals has only the kept rows to go on: the totals start from those
+        long nights = past.size();
+        long items = 0;
+        long caught = 0;
+        for (final Entry e : ledger) {
+            items += Math.max(0, e.items());
+            if (e.caught()) {
+                caught++;
+            }
+        }
+        nightsAll = compound.contains(TAG_NIGHTS_ALL) ? compound.getLong(TAG_NIGHTS_ALL) : nights;
+        itemsAll = compound.contains(TAG_ITEMS_ALL) ? compound.getLong(TAG_ITEMS_ALL) : items;
+        caughtAll = compound.contains(TAG_CAUGHT_ALL) ? compound.getLong(TAG_CAUGHT_ALL) : caught;
         lastJobAt = compound.contains(TAG_LAST_JOB) ? compound.getLong(TAG_LAST_JOB) : Long.MIN_VALUE;
     }
 
@@ -264,6 +309,9 @@ public class BuildingHideout extends AbstractBuilding {
             past.add(e.save());
         }
         compound.put(TAG_LEDGER, past);
+        compound.putLong(TAG_NIGHTS_ALL, nightsAll);
+        compound.putLong(TAG_ITEMS_ALL, itemsAll);
+        compound.putLong(TAG_CAUGHT_ALL, caughtAll);
         if (lastJobAt != Long.MIN_VALUE) {
             compound.putLong(TAG_LAST_JOB, lastJobAt);
         }

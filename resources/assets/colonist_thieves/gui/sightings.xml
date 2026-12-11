@@ -7,30 +7,31 @@
     <text id="title" size="150 11" pos="20 13" color="black" textalign="MIDDLE"
           label="$(com.colonist_thieves.gui.sightings.title)"/>
 
-    <button id="look" size="82 17" pos="11 26" color="black"
+    <button id="look" size="80 17" pos="14 26" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png"
             disabled="minecolonies:textures/gui/builderhut/builder_button_medium_large_disabled.png"
-            disabledsize="82 17"
+            disabledsize="80 17"
             label="$(com.colonist_thieves.gui.sightings.look)"/>
 
-    <button id="mode" size="82 17" pos="97 26" color="black"
+    <button id="mode" size="80 17" pos="98 26" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png"
             disabled="minecolonies:textures/gui/builderhut/builder_button_medium_large_disabled.png"
-            disabledsize="82 17"/>
+            disabledsize="80 17"/>
 
-    <list id="places" size="168 186" pos="11 46"
+    <list id="places" size="164 186" pos="14 46"
           emptytext="$(com.colonist_thieves.gui.sightings.empty)" emptycolor="black">
         <box size="100% 44" linewidth="0">
-            <!-- a list row is 8 narrower than the list (the scrollbar): everything ends by x 157.
+            <!-- a list row is 8 narrower than the list (the scrollbar): everything ends by x 156 of the window (the list starts at 14, the tab strip
+                 hangs over the paper up to about x 12).
                  The name takes the whole row - the Send button starts below it - and the two lines
-                 beside the button are 108 wide. The last line is the ally mark, or "scouted"; a row is 44 high so that
+                 beside the button are 104 wide. The last line is the ally mark, or "scouted"; a row is 44 high so that
                  line has a clear gap above the next row's name. -->
-            <text id="place" size="154 10" pos="3 1" color="black"/>
-            <text id="where" size="108 10" pos="3 12" color="black" textscale="0.8"/>
-            <text id="risk" size="108 10" pos="3 21" color="black" textscale="0.8"/>
-            <text id="known" size="108 10" pos="3 30" color="black" textscale="0.8"/>
-            <text id="ally" size="154 10" pos="3 30" color="black" textscale="0.8"/>
-            <button id="send" size="38 17" pos="116 11" color="black"
+            <text id="place" size="150 10" pos="3 1" color="black"/>
+            <text id="where" size="104 10" pos="3 12" color="black" textscale="0.8"/>
+            <text id="risk" size="104 10" pos="3 21" color="black" textscale="0.8"/>
+            <text id="known" size="104 10" pos="3 30" color="black" textscale="0.8"/>
+            <text id="ally" size="150 10" pos="3 30" color="black" textscale="0.8"/>
+            <button id="send" size="38 17" pos="112 11" color="black"
                     source="minecolonies:textures/gui/builderhut/builder_button_small.png"
                     disabled="minecolonies:textures/gui/builderhut/builder_button_small_disabled.png"
                     disabledsize="34 17"/>
