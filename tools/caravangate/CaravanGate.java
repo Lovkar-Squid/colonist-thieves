@@ -395,11 +395,11 @@ public final class CaravanGate {
         final SightingsModule watch = hideout.getModuleMatching(SightingsModule.class, m -> true);
         watch.clearDirty();
         watch.onColonyTick(ashgrove);
-        final boolean sentForNew = watch.isDirty();
+        final boolean sentForNew = watch.isDirty;
         watch.clearDirty();
         watch.onColonyTick(ashgrove);
         check("1. a thing that has come onto the road makes the Hideout send its list again, once and not every tick",
-                sentForNew && !watch.isDirty(), sentForNew + " / " + watch.isDirty());
+                sentForNew && !watch.isDirty, sentForNew + " / " + watch.isDirty);
 
         // --- 2. birds off: only the caravan
         final boolean birds = setBool("BIRD_THEFT", false);
