@@ -406,7 +406,7 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
      */
     private void settle(final Heist heist, final Outcome outcome) {
         reckon(world, building, colony(), heist, outcome, countOf(job.getTake()),
-                ThievesResearch.Bonuses.of(colony()));
+                ThievesResearch.Bonuses.of(colony()), name());
         if (outcome == Outcome.CAUGHT) {
             worker.getCitizenData().setJobStatus(com.minecolonies.api.entity.ai.JobStatus.STUCK);
             worker.hurt(world.damageSources().generic(), 6.0f);
@@ -431,6 +431,16 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
     public static void reckon(final ServerLevel world, final BuildingHideout building, final IColony mine,
                               final Heist heist, final Outcome outcome, final int took,
                               final ThievesResearch.Bonuses learned) {
+        reckon(world, building, mine, heist, outcome, took, learned, null);
+    }
+
+    /**
+     * The same, and when {@code thief} (his name) is given, a thief who was caught is also told to the
+     * Hideout colony's managers: the victim hears of it, and so should the owner.
+     */
+    public static void reckon(final ServerLevel world, final BuildingHideout building, final IColony mine,
+                              final Heist heist, final Outcome outcome, final int took,
+                              final ThievesResearch.Bonuses learned, final String thief) {
         final Target target = heist.target();
         // asked before anything is told to the war mod: it is whether they are allies at this moment
         // that decides what being seen is, and offend below may end the alliance
@@ -444,7 +454,9 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
         // command, by another mod - which resets the day number to nought and leaves the log
         // reading "day 1, day 0, day 2" for nights that happened in order. getGameTime only ever
         // counts up, so the number beside a night is the night it actually was.
-        building.record(new BuildingHideout.Entry(target.name(), target.kind().id(),
+        // the log names what was on the road - caravan, pigeon, eagle or convoy - not just "convoy"
+        building.record(new BuildingHideout.Entry(target.name(),
+                target.kind() == TargetKind.CONVOY ? target.carrierKind().id() : target.kind().id(),
                 world.getGameTime() / 24000L, outcome.id(), took, heist.work().id(), ally));
         if (ally) {
             Thieves.LOGGER.info("[thief] this was your ally's: {} - {}{}", target.name(),
@@ -465,12 +477,33 @@ public class EntityAIWorkThief extends AbstractEntityAIBasic<JobThief, BuildingH
                 final int full = outcome == Outcome.CAUGHT ? base * 2 : base;
                 final int cost = Math.max(1, Math.round(full * (1f - learned.standingCut())));
                 // a convoy's target carries the colony that sent it, which is who minds; the reason says
-                // what was robbed (convoy, caravan, pigeon, eagle) so the war mod can word its news -
-                // an older one prints the word as it is
-                War.offend(mine, target.colonyId(), cost,
-                        target.kind() == TargetKind.CONVOY ? target.carrierKind().id() : "theft");
+                // what was robbed (convoy, caravan, pigeon, eagle) so the war mod can word its news, and
+                // "-caught" after it when he was held, so that nobody is told goods were taken that were
+                // not - an older war mod prints the word as it is
+                War.offend(mine, target.colonyId(), cost, target.kind() == TargetKind.CONVOY
+                        ? target.carrierKind().id() + (outcome == Outcome.CAUGHT ? "-caught" : "")
+                        : "theft");
                 tellTheVictim(target, outcome, mine);
             }
+        }
+        if (outcome == Outcome.CAUGHT && thief != null) {
+            tellTheOwner(thief, target, mine);
+        }
+    }
+
+    /** The Hideout colony's managers hear that their thief was held - the victim's side is told above. */
+    private static void tellTheOwner(final String thief, final Target target, final IColony mine) {
+        try {
+            final String key = target.kind() != TargetKind.CONVOY
+                    ? "com.colonist_thieves.owner.caught_place"
+                    : target.carrierKind().bird() ? "com.colonist_thieves.owner.caught_bird"
+                    : "com.colonist_thieves.owner.caught_road";
+            // the names go in as plain text: a thief's name is never a translatable one
+            com.minecolonies.api.util.MessageUtils.format(Component.translatable(key,
+                    Component.empty().append(thief), Component.empty().append(target.name())))
+                    .sendTo(mine).forManagers();
+        } catch (final Throwable t) {
+            Thieves.LOGGER.warn("[thief] could not tell the owner: {}", t.toString());
         }
     }
 
