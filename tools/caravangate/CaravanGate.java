@@ -25,6 +25,7 @@ import me.lovkar.thieves.job.Interception;
 import me.lovkar.thieves.job.Outcome;
 import me.lovkar.thieves.network.SendThereMessage;
 import me.lovkar.thieves.target.Carrier;
+import me.lovkar.thieves.target.ConvoyIds;
 import me.lovkar.thieves.target.Convoys;
 import me.lovkar.thieves.target.Job;
 import me.lovkar.thieves.target.Target;
@@ -641,12 +642,55 @@ public final class CaravanGate {
                 net.minecraft.network.chat.Component.literal("caravangate"), server, null);
         server.getCommands().performPrefixedCommand(op, "thieves convoy");
         final String line = String.join("|", said).replace('\n', '|');
-        check("/thieves convoy lists the kind, the guards and the ally mark of every row",
-                line.contains("a caravan from Oakford to Millbrook - caravan,") && line.contains("2 guard(s)")
-                        && line.contains("a pigeon from Oakford to Millbrook - pigeon,") && line.contains("no guard")
-                        && line.contains("an eagle from Oakford to Millbrook - eagle,")
-                        && line.split("YOUR ALLY", -1).length == 4,
+        final String shortCaravan = "c" + (caravan.id - Caravans.FIRST_ID + 1);
+        check("/thieves convoy lists each row by its own name, the guards, the way and the ally mark, with short ids",
+                line.contains(shortCaravan + "  a caravan from Oakford to Millbrook - 2 guards, ")
+                        && line.contains("a pigeon from Oakford to Millbrook - ")
+                        && line.contains("an eagle from Oakford to Millbrook - ")
+                        && !line.contains("- caravan,") && !line.contains("- pigeon,") && !line.contains("(s)")
+                        && line.matches(".*\\d+m [NESW]+, \\d+ stacks?.*")
+                        && !line.matches(".*\\d{10,}.*")
+                        && line.split("your ally: if he is seen", -1).length == 4,
                 line);
+        // the id is taken in every spelling: c<n>, C<n>, #c<n>, the old long number
+        final long[] spelled = {caravan.id, pigeon.id, eagle.id};
+        final String[] typed = {"C" + (caravan.id - Caravans.FIRST_ID + 1), "#c" + (pigeon.id - Caravans.FIRST_ID + 1),
+                Long.toString(eagle.id)};
+        boolean allTyped = true;
+        for (int i = 0; i < 3; i++) {
+            while (hideout.takeJob(any -> true) != null) {
+                // an empty board, so that nothing already there makes this a duplicate
+            }
+            said.clear();
+            server.getCommands().performPrefixedCommand(op, "thieves convoy " + typed[i]);
+            boolean on = false;
+            for (final Job j : hideout.board()) {
+                on |= j.target().convoy() == spelled[i];
+            }
+            allTyped &= on;
+        }
+        check("/thieves convoy takes C<n>, #c<n> and the old long number alike",
+                allTyped && ConvoyIds.parse("c10") == Caravans.FIRST_ID + 9 && ConvoyIds.parse("#C10") == Caravans.FIRST_ID + 9
+                        && ConvoyIds.parse("1099511627785") == Caravans.FIRST_ID + 9 && ConvoyIds.parse("7") == 7L
+                        && ConvoyIds.parse("c0") == 0L && ConvoyIds.parse("cx") == 0L
+                        && "c10".equals(ConvoyIds.show(1099511627785L)) && "7".equals(ConvoyIds.show(7L)),
+                String.join("|", said));
+        // the header counts every night ever written, not the twenty kept: it must not go down
+        final long nightsBefore = hideout.nightsAll();
+        for (int i = 0; i < 25; i++) {
+            hideout.record(BuildingHideout.Entry.robbery("Somewhere", "camp", i, "clean", 2));
+        }
+        final CompoundTag fullSave = hideout.serializeNBT(server.registryAccess());
+        final long itemsKept = hideout.ledger().stream().mapToLong(BuildingHideout.Entry::items).sum();
+        check("the log keeps running totals apart from its twenty rows",
+                hideout.ledger().size() == 20 && hideout.nightsAll() == nightsBefore + 25 && hideout.itemsAll() >= itemsKept + 30,
+                hideout.ledger().size() + " rows, " + hideout.nightsAll() + " nights, " + hideout.itemsAll() + " items");
+        fullSave.remove("nightsAll");
+        fullSave.remove("itemsAll");
+        fullSave.remove("caughtAll");
+        hideout.deserializeNBT(server.registryAccess(), fullSave);
+        check("a log saved before the totals starts them from the rows it has",
+                hideout.nightsAll() == 20 && hideout.itemsAll() == itemsKept, hideout.nightsAll() + " nights, " + hideout.itemsAll() + " items");
     }
 
     // ------------------------------------------------------------------ the wire, read the way the client reads it
