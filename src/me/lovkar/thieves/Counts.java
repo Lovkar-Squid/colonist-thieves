@@ -6,7 +6,7 @@ import net.minecraft.network.chat.MutableComponent;
 /**
  * A number and the thing it counts, in the right form: "1 night", "20 nights".
  *
- * <p>Every count a player reads goes through here, so that nobody has to read "1 item(s)". The two
+ * <p>Every count a player reads goes through here, so that nobody has to read a count with a bracketed plural. The two
  * forms of each noun are lang keys ({@code com.colonist_thieves.count.<noun>.one} and
  * {@code .many}); a zero takes the plural, which is what English does with it.</p>
  */

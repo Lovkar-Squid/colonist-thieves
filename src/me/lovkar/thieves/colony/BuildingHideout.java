@@ -122,7 +122,7 @@ public class BuildingHideout extends AbstractBuilding {
                     tag.getBoolean("ally"));
         }
 
-        /** One line for the log: "day 14  Village Forest (village)  rob  clean  13 item(s)". */
+        /** One line for the log: "day 14  Village Forest (village)  rob  clean  13 items". */
         public String line() {
             return "day " + day + "  " + place + " (" + kind + ")  " + work + "  " + outcome
                     + "  " + items + (items == 1 ? " item" : " items") + (ally ? "  (your ally's)" : "");

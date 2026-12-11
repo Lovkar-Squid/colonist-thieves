@@ -598,7 +598,10 @@ public final class CaravanGate {
         hideout.getModuleMatching(LedgerModule.class, m -> true).serializeToView(ledgerWire);
         final List<Boolean> ledger = readLedger(ledgerWire);
         check("8. ...and so does the log on the wire, with the night before it nobody's",
-                ledgerWire.readableBytes() == 0 && ledger.size() == 2 && ledger.get(0) && !ledger.get(1), ledger.size() + " rows");
+                ledgerWire.readableBytes() == 0 && ledger.size() == 2 && ledger.get(0) && !ledger.get(1)
+                        && wireTotals[0] == hideout.nightsAll() && wireTotals[1] == hideout.itemsAll()
+                        && wireTotals[2] == hideout.caughtAll() && wireTotals[0] >= 2 && wireTotals[2] >= 1,
+                ledger.size() + " rows, totals " + wireTotals[0] + "/" + wireTotals[1] + "/" + wireTotals[2]);
         // an ally's night is saved with its mark; the same log without that key, a 0.2.1 log, reads as nobody's
         final CompoundTag logSave = hideout.serializeNBT(server.registryAccess());
         final List<Boolean> saved = allyFlags(logSave);
@@ -742,6 +745,9 @@ public final class CaravanGate {
         return out;
     }
 
+    /** The all-time totals the log's packet ends with: nights, items, caught. */
+    private static final long[] wireTotals = new long[3];
+
     /** The ally mark of each night in the log, newest first. */
     private static List<Boolean> readLedger(final RegistryFriendlyByteBuf buf) {
         final List<Boolean> out = new ArrayList<>();
@@ -755,6 +761,9 @@ public final class CaravanGate {
             buf.readUtf();
             out.add(buf.readBoolean());
         }
+        wireTotals[0] = buf.readVarLong();
+        wireTotals[1] = buf.readVarLong();
+        wireTotals[2] = buf.readVarLong();
         return out;
     }
 
