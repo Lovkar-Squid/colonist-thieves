@@ -72,6 +72,11 @@ public record Heist(Target target, Work work, long leftAt, long dueAt,
         return new Heist(job.target(), job.work(), now, now + away, skill, level);
     }
 
+    /** The same trip, to the same place seen more truly (what is on the road, as the war mod says now). */
+    public Heist withTarget(final Target now) {
+        return new Heist(now, work, leftAt, dueAt, skill, hideoutLevel);
+    }
+
     public boolean due(final long now) {
         return now >= dueAt;
     }

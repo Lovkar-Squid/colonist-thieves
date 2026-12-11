@@ -87,7 +87,7 @@ public record Assessment(String name, TargetKind kind, int garrisonHome, int gar
 
     /** One line for a log or a job board. */
     public String line() {
-        return name + ": " + garrisonHome + " guard(s) home" + (garrisonAway > 0 ? " (" + garrisonAway + " away)" : "")
+        return name + ": " + me.lovkar.thieves.Counts.plain("guard", garrisonHome) + " home" + (garrisonAway > 0 ? " (" + garrisonAway + " away)" : "")
                 + ", military " + military + ", walls " + walls + ", raid level " + raidLevel
                 + ", wealth " + wealth + ", watchfulness " + watchfulness;
     }
