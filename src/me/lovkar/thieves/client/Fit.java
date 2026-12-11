@@ -52,8 +52,10 @@ final class Fit {
      * Set the text in a pane that wraps, at {@code base} scale if it lays out in {@code lines} lines
      * of {@code width} pixels or fewer; smaller (never below {@code least}) only if it does not, and
      * cut with an ellipsis as the last resort. The pane's height must hold {@code lines} lines.
+     *
+     * @return how many lines the text takes as it is shown
      */
-    static void wrapped(final Text pane, final MutableComponent text, final int width, final int lines,
+    static int wrapped(final Text pane, final MutableComponent text, final int width, final int lines,
                         final double base, final double least) {
         final Font font = Minecraft.getInstance().font;
         double scale = base;
@@ -72,5 +74,6 @@ final class Fit {
         }
         pane.setTextScale(scale);
         pane.setText(shown);
+        return Math.max(1, Math.min(lines, font.split(shown, (int) (width / scale)).size()));
     }
 }
