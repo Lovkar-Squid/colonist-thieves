@@ -15,7 +15,7 @@ Hideout's windows (1920x1080, GUI scale 4, the window's x 0 at pixel 580): the s
 628, which is x 12 of the 190-wide layout. The paper itself is painted from x 10, so the free paper is 12 to 180;
 TABS_RIGHT keeps half a pixel of margin on that measurement, and the windows start their content at x 14.
 """
-import glob, io, json, os, pathlib, sys, xml.etree.ElementTree as ET, zipfile
+import glob, io, json, math, os, pathlib, sys, xml.etree.ElementTree as ET, zipfile
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -259,9 +259,21 @@ def draw(layout, name, sample):
                 ry = y + i * rh
                 if ry + rh > y + lh + 0.5:
                     break          # BlockUI scrolls it: not drawn whole
+                # the log sets its two lines itself (LedgerWindow.fillRow): the night wraps to 1 or 2 lines,
+                # the result sits under it, and the pair is centred in the row
+                moved = {}
+                if layout == "ledger.xml":
+                    pl = next(cc for cc in box if cc.get("id") == "place")
+                    pscale = float(pl.get("textscale", "1"))
+                    ptext, _ = fit_wrapped(row["place"][0], int(pl.get("size").split()[0]), 2, pscale, pscale)
+                    n = max(1, min(2, len(split(ptext, int(int(pl.get("size").split()[0]) / pscale)))))
+                    high = 9 * pscale
+                    top = round((rh - (n * high + 1 + high)) / 2)
+                    moved = {"place": top, "result": top + math.ceil(n * high) + 1}
                 for cc in box:
                     cid = cc.get("id")
                     cx, cy = (int(v) for v in cc.get("pos").split())
+                    cy = moved.get(cid, cy)
                     cw, ch = (int(v) for v in cc.get("size").split())
                     c.boxes.append(("pane", x + cx, ry + cy, x + cx + cw, ry + cy + ch, f"{ident}:{cid}#{i}"))
                     if cc.tag == "text" and cid in row:
@@ -348,12 +360,15 @@ def main():
             board_mark("an eagle from Stonehollow to Ashworthing", "rob - eagle, heat 35", "gold"),
             board_mark("a convoy from Brightwater to Stonehollow", "rob - convoy, heat 61", "dark_red"),
         ]}})
-    ledger = lambda place, result, colour: {"place": L(place, "black", ("line", 0.6)), "result": L(result, colour, ("line", 0.6))}
-    draw("ledger.xml", "ledger-window", {"texts": {"summary": tr("gui.ledger.summary", cnt("night", 7), cnt("item", 23), cnt("time", 2))}, "lists": {"nights": [
-        ledger("Day 12 - a caravan from Oakford to Millbrook", "rob - robbed, " + cnt("item", 5), "dark_green"),
-        ledger("Day 11 - Raider camp", "caught", "dark_red"),
-        ledger("Day 9 - a caravan from Farrow to Oakford", tr("gui.ledger.result_ally", "robbed", cnt("item", 3)), "dark_green"),
-        ledger("Day 8 - village", "rob - nothing", "dark_gray"),
+    ledger = lambda place, result, colour: {"place": L(place, "black", ("wrap", 2, 0.75)), "result": L(result, colour, ("line", 0.75))}
+    draw("ledger.xml", "ledger-window", {"texts": {"summary": tr("gui.ledger.summary", cnt("night", 22), cnt("item", 611), cnt("time", 0))}, "lists": {"nights": [
+        ledger("Day 373 - a caravan from Oakford's Colony to Ashgrove's Colony", tr("gui.ledger.result_ally", tr("outcome.spotted"), 32), "gold"),
+        ledger("Day 373 - a caravan from Oakford's Colony to Ashgrove's Colony", tr("gui.ledger.result_ally", tr("outcome.empty"), 0), "dark_gray"),
+        ledger("Day 351 - a convoy from Oakford's Colony to Squirrel Hollow", tr("gui.ledger.result", tr("outcome.clean"), 64), "dark_green"),
+        ledger("Day 345 - Oakford's Colony", tr("gui.ledger.result_work", "sabotage", tr("outcome.clean")), "dark_green"),
+        ledger("Day 315 - Village Plains", tr("gui.ledger.result", tr("outcome.clean"), 32), "dark_green"),
+        ledger("Day 312 - a pigeon from Millbrook to Farrow", tr("gui.ledger.result", tr("outcome.caught"), 0), "dark_red"),
+        ledger("Day 311 - an eagle from Ashworthing Reach to Stonehollow Heights", tr("gui.ledger.result_ally", tr("outcome.caught"), 0), "dark_red"),
     ]}})
     if problems:
         print("\n".join(problems))

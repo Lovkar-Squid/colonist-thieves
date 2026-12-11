@@ -391,6 +391,16 @@ public final class CaravanGate {
                 War.travellerKind(level, caravan.id) + " / " + War.travellerKind(level, pigeon.id) + " / "
                         + War.travellerKind(level, eagle.id));
 
+        // the window is built from what the hut last sent; a road that changed has to make it send again
+        final SightingsModule watch = hideout.getModuleMatching(SightingsModule.class, m -> true);
+        watch.clearDirty();
+        watch.onColonyTick(ashgrove);
+        final boolean sentForNew = watch.isDirty;
+        watch.clearDirty();
+        watch.onColonyTick(ashgrove);
+        check("1. a thing that has come onto the road makes the Hideout send its list again, once and not every tick",
+                sentForNew && !watch.isDirty, sentForNew + " / " + watch.isDirty);
+
         // --- 2. birds off: only the caravan
         final boolean birds = setBool("BIRD_THEFT", false);
         final List<Convoys.Seen> noBirds = Convoys.offered(level, post, 3, ashgrove);
@@ -460,8 +470,8 @@ public final class CaravanGate {
         reckon(caravanJob, caravanTake, ashgrove);
         final BuildingHideout.Entry first = hideout.ledger().get(0);
         check("4. the log names the caravan, and it is nobody's ally", first.place().equals(CARAVAN)
-                && "convoy".equals(first.kind()) && "clean".equals(first.outcome()) && !first.ally()
-                && !first.line().contains("ally"), first.line());
+                && "caravan".equals(first.kind()) && "clean".equals(first.outcome()) && !first.ally()
+                && first.line().contains("(caravan)") && !first.line().contains("ally"), first.line());
         // a second job takes what is left up to the half and no more
         final Heist again = Heist.begin(new Job(c.target(), Work.ROB), post, now(), skill, 3, 0f);
         final Interception.Result more = Interception.intercept(level, again, post, 3, ashgrove, 0, 0, luck(Integer.MAX_VALUE));
@@ -592,6 +602,7 @@ public final class CaravanGate {
                         + millOfAsh + " -> " + Standing.between(millbrook, ashgrove.getID()));
         check("5. the report line says plainly it was an ally's",
                 night.ally() && night.place().equals(CARAVAN) && "caught".equals(night.outcome())
+                        && "caravan".equals(night.kind()) && night.line().contains("(caravan)")
                         && night.line().contains("your ally's"), night.line());
         // what the Hideout's log sends to the client keeps the mark
         final RegistryFriendlyByteBuf ledgerWire = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());

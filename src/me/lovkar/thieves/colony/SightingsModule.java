@@ -4,6 +4,7 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.modules.AbstractBuildingModule;
 import com.minecolonies.api.colony.buildings.modules.IPersistentModule;
+import com.minecolonies.api.colony.buildings.modules.ITickingModule;
 import me.lovkar.thieves.Thieves;
 import me.lovkar.thieves.assess.Assessment;
 import me.lovkar.thieves.compat.Kingdoms;
@@ -42,7 +43,7 @@ import java.util.List;
  * somewhere else every second - and never kept in the saved list, because by the next look it has
  * arrived.</p>
  */
-public class SightingsModule extends AbstractBuildingModule implements IPersistentModule {
+public class SightingsModule extends AbstractBuildingModule implements IPersistentModule, ITickingModule {
 
     private static final String TAG_SEEN = "seen";
     private static final String TAG_TARGET = "target";
@@ -60,8 +61,58 @@ public class SightingsModule extends AbstractBuildingModule implements IPersiste
         }
     }
 
+    /** How often the road is looked at to see whether the window's list has gone out of date, in ticks. */
+    public static final long WATCH_EVERY = 20L;
+    /** How often the list is sent again while something is on the road, so its distances do not stand still. */
+    public static final long REFRESH_EVERY = 200L;
+
     private final List<Sighting> seen = new ArrayList<>();
     private long lookedAt = Long.MIN_VALUE;
+    // not saved: what the road looked like when the view was last sent, and when
+    private int roadSeen;
+    private long watchedAt = Long.MIN_VALUE;
+    private long sentAt = Long.MIN_VALUE;
+
+    // ------------------------------------------------------------------ keeping the window true
+
+    /**
+     * Send the list to the players again whenever the road has changed.
+     *
+     * <p>MineColonies sends a building's view to its players when the building is marked dirty and
+     * not otherwise, and a convoy leaving or arriving marks nothing: the window was built from the
+     * list as it stood the last time somebody pinned, scouted or looked around, so a convoy that had
+     * set out since was in {@code /thieves convoy} (read live) and not in the window. Now the road
+     * is read every second, and the view is sent again when a thing on it appears, goes, or changes
+     * hands, and every ten seconds while anything is on it so its distance keeps up.</p>
+     */
+    @Override
+    public void onColonyTick(final @NotNull IColony colony) {
+        if (building == null || !(colony.getWorld() instanceof ServerLevel level)) {
+            return;
+        }
+        final long now = level.getGameTime();
+        if (watchedAt != Long.MIN_VALUE && now - watchedAt < WATCH_EVERY && now >= watchedAt) {
+            return;
+        }
+        watchedAt = now;
+        int signature = 0;
+        boolean any = false;
+        try {
+            for (final me.lovkar.thieves.target.Convoys.Seen one : me.lovkar.thieves.target.Convoys.offered(
+                    level, building.getPosition(), building.getBuildingLevel(), colony)) {
+                signature = 31 * signature + Long.hashCode(one.target().convoy()) + (one.ally() ? 1 : 0);
+                any = true;
+            }
+        } catch (final Throwable t) {
+            return;
+        }
+        if (signature != roadSeen || (any && (sentAt == Long.MIN_VALUE || now - sentAt >= REFRESH_EVERY
+                || now < sentAt))) {
+            roadSeen = signature;
+            sentAt = now;
+            markDirty();
+        }
+    }
 
     // ------------------------------------------------------------------ looking
 
