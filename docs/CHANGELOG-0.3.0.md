@@ -42,9 +42,31 @@ the Hideout has ever written down, not just the twenty nights still listed, so a
 raise it. An old save starts the totals from the nights it has. Counts read as English now: *1 night,
 1 item*, never *night(s)*, in the windows, the chat and the log.
 
-**The war mod hears what was robbed.** When a thief is seen robbing an ally, the reason sent to
-Colonies at War says *caravan*, *pigeon* or *eagle* (or *convoy*) instead of always *convoy*; 0.4.0
-words its news from it, and an older war mod prints the word as it is.
+**The war mod hears what was robbed, and how it ended.** When a thief is seen robbing an ally and
+gets away with goods, the reason sent to Colonies at War says *caravan*, *pigeon*, *eagle* or *convoy*;
+when he is caught it says *caravan-caught* and so on, so that neither colony is told that goods were
+taken when he took nothing. 0.4.0 words its letters from it, and an older war mod prints the word as
+it is.
+
+**You hear when your thief is caught.** The Hideout colony's managers get one line in chat, *Edric was
+caught robbing a caravan from Oakford to Millbrook.* (*...snaring a pigeon...* for a bird), as the
+victim has always been told.
+
+**The log names what it was.** A night on a caravan reads *(caravan)*, a pigeon *(pigeon)*, an eagle
+*(eagle)*, in `/thieves log` and in the log's own record; only a War Room's convoy says *convoy*. An
+old night keeps what it was written as.
+
+**The Somewhere to rob window keeps up with the road.** A caravan that set out after you last pinned
+or looked around was in `/thieves convoy` and missing from the window: the hut only sent its list
+again when something on the board changed, and a convoy leaving or arriving changed nothing. The hut
+now watches the road every second and sends the list again when something appears, goes, or changes
+hands, and every ten seconds while anything is on it so the distances keep up. Whatever the command
+lists, the window lists too.
+
+**The log reads in one line style.** The night and its result used to be drawn at two sizes, and each
+row shrank on its own when its name was long, so a list mixed three. Every row now has the same small
+size for both lines; a long name wraps onto a second line (and is cut with dots only after that), the
+result sits right under it, and the pair is centred in the row.
 
 **Nothing hides under the tab strip.** The tabs on the left of the Hideout's windows covered the first
 pixels of the paper, and cut the first letter off *On the books* and *Marks waiting*. Every pane of
