@@ -1,4 +1,6 @@
-# Colonist Thieves 0.3.0 (10 Dec 2026)
+# Colonist Thieves 0.3.0 (12 Dec 2026)
+
+Made for Colonies at War 0.4.1. Its 0.4.0, which put the caravans and birds on the road, was not released on its own, so where this page says 0.4.0, 0.4.1 is meant too.
 
 ## Robbing caravans and birds on the road
 
